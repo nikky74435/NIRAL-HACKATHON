@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}MediSlot - Hospital Appointment Booking{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Book hospital appointments online. Find doctors, check availability, and reserve slots instantly with MediSlot.{% endblock %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/main.css">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="/" class="navbar-brand">
+        <div class="brand-icon">➕</div>
+        MediSlot
+      </a>
+
+      <ul class="navbar-nav" id="main-nav">
+        <li><a href="/">Home</a></li>
+        <li><a href="/find-hospitals">Find Hospitals</a></li>
+        <li><a href="/find-doctors">Find Doctors</a></li>
+        <li><a href="/specialities">Specialities</a></li>
+        <li><a href="/patient/appointments" id="nav-appointments">My Appointments</a></li>
+        <li><a href="/about">About Us</a></li>
+      </ul>
+
+      <div class="navbar-actions">
+        <div id="nav-user-menu" style="display:none;" class="flex items-center gap-2">
+          <button class="btn btn-ghost btn-sm notif-btn" onclick="window.location='/patient/dashboard'">
+            🔔
+            <span class="notif-dot" style="display:none;"></span>
+          </button>
+          <div style="position:relative;" id="user-dropdown-wrap">
+            <button class="btn btn-ghost btn-sm" onclick="toggleUserMenu()" style="gap:0.5rem;">
+              👤 <span id="nav-user-name">Account</span> ▾
+            </button>
+            <div id="user-dropdown" style="display:none;position:absolute;right:0;top:110%;background:white;border:1px solid var(--gray-200);border-radius:var(--radius);box-shadow:var(--shadow-lg);min-width:180px;z-index:200;overflow:hidden;" id="user-dropdown-menu">
+              <a href="/patient/dashboard" style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1rem;color:var(--gray-700);font-size:0.875rem;">📊 Dashboard</a>
+              <a href="/patient/appointments" style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1rem;color:var(--gray-700);font-size:0.875rem;">📅 My Appointments</a>
+              <a href="/patient/profile" style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1rem;color:var(--gray-700);font-size:0.875rem;">👤 Profile</a>
+              <div style="height:1px;background:var(--gray-200);margin:0.25rem 0;"></div>
+              <a href="#" data-action="logout" style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1rem;color:var(--red);font-size:0.875rem;">🚪 Logout</a>
+            </div>
+          </div>
+        </div>
+        <a href="/login" class="btn btn-outline btn-sm" id="nav-login-btn">Login</a>
+        <a href="/register" class="btn btn-primary btn-sm" id="nav-register-btn">Register</a>
+        <button class="hamburger" onclick="toggleMobileMenu()" aria-label="Menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" style="display:none;background:white;border-top:1px solid var(--gray-200);padding:1rem;">
+      <a href="/" style="display:block;padding:0.75rem 1rem;color:var(--gray-700);font-weight:500;border-radius:var(--radius-sm);">Home</a>
+      <a href="/find-hospitals" style="display:block;padding:0.75rem 1rem;color:var(--gray-700);font-weight:500;border-radius:var(--radius-sm);">Find Hospitals</a>
+      <a href="/find-doctors" style="display:block;padding:0.75rem 1rem;color:var(--gray-700);font-weight:500;border-radius:var(--radius-sm);">Find Doctors</a>
+      <a href="/specialities" style="display:block;padding:0.75rem 1rem;color:var(--gray-700);font-weight:500;border-radius:var(--radius-sm);">Specialities</a>
+      <a href="/patient/appointments" style="display:block;padding:0.75rem 1rem;color:var(--gray-700);font-weight:500;border-radius:var(--radius-sm);">My Appointments</a>
+      <div style="height:1px;background:var(--gray-200);margin:0.5rem 0;"></div>
+      <a href="/login" style="display:block;padding:0.75rem 1rem;color:var(--primary);font-weight:600;">Login</a>
+      <a href="/register" style="display:block;padding:0.75rem 1rem;background:var(--primary);color:white;font-weight:600;border-radius:var(--radius-sm);text-align:center;">Register Free</a>
+    </div>
+  </nav>
+
+  {% block content %}{% endblock %}
+
+  <!-- Footer -->
+  {% block footer %}
+  <footer style="background:var(--gray-900);color:var(--gray-400);padding:3rem 0 1.5rem;margin-top:4rem;">
+    <div class="container">
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:3rem;margin-bottom:2.5rem;">
+        <div>
+          <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1rem;">
+            <div style="width:32px;height:32px;background:linear-gradient(135deg,var(--primary),var(--teal));border-radius:8px;display:flex;align-items:center;justify-content:center;color:white;font-size:1rem;">➕</div>
+            <span style="font-size:1.25rem;font-weight:800;color:white;">MediSlot</span>
+          </div>
+          <p style="font-size:0.875rem;line-height:1.75;max-width:280px;">Your trusted partner for hospital appointment booking. Find doctors, compare hospitals and book slots instantly.</p>
+          <p style="font-size:0.75rem;margin-top:1rem;color:var(--gray-600);">⚠️ All hospitals and doctors marked DEMO are fictional. For demonstration only.</p>
+        </div>
+        <div>
+          <h4 style="color:white;font-size:0.875rem;font-weight:700;margin-bottom:1rem;text-transform:uppercase;letter-spacing:0.05em;">For Patients</h4>
+          <div style="display:flex;flex-direction:column;gap:0.5rem;">
+            <a href="/find-hospitals" style="color:var(--gray-400);font-size:0.875rem;">Find Hospitals</a>
+            <a href="/find-doctors" style="color:var(--gray-400);font-size:0.875rem;">Find Doctors</a>
+            <a href="/specialities" style="color:var(--gray-400);font-size:0.875rem;">Specialities</a>
+            <a href="/patient/dashboard" style="color:var(--gray-400);font-size:0.875rem;">My Dashboard</a>
+          </div>
+        </div>
+        <div>
+          <h4 style="color:white;font-size:0.875rem;font-weight:700;margin-bottom:1rem;text-transform:uppercase;letter-spacing:0.05em;">For Providers</h4>
+          <div style="display:flex;flex-direction:column;gap:0.5rem;">
+            <a href="/doctor/dashboard" style="color:var(--gray-400);font-size:0.875rem;">Doctor Portal</a>
+            <a href="/admin/dashboard" style="color:var(--gray-400);font-size:0.875rem;">Hospital Admin</a>
+            <a href="/superadmin/dashboard" style="color:var(--gray-400);font-size:0.875sm;">Super Admin</a>
+          </div>
+        </div>
+        <div>
+          <h4 style="color:white;font-size:0.875rem;font-weight:700;margin-bottom:1rem;text-transform:uppercase;letter-spacing:0.05em;">Contact</h4>
+          <div style="display:flex;flex-direction:column;gap:0.5rem;font-size:0.875rem;">
+            <span>📧 support@medislot.demo</span>
+            <span>📞 1800-MEDISLOT</span>
+            <span>🕐 24/7 Support</span>
+          </div>
+        </div>
+      </div>
+      <div style="border-top:1px solid var(--gray-800);padding-top:1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+        <p style="font-size:0.8rem;">© 2026 MediSlot. All rights reserved. This is a demonstration platform.</p>
+        <div style="display:flex;gap:1.5rem;">
+          <a href="#" style="color:var(--gray-500);font-size:0.8rem;">Privacy Policy</a>
+          <a href="#" style="color:var(--gray-500);font-size:0.8rem;">Terms of Service</a>
+          <a href="#" style="color:var(--gray-500);font-size:0.8rem;">Data Policy</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  {% endblock %}
+
+  <script src="/static/js/main.js"></script>
+  {% block extra_js %}{% endblock %}
+  <script>
+  function toggleMobileMenu() {
+    const menu = document.getElementById('mobile-menu');
+    menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+  }
+  function toggleUserMenu() {
+    const dd = document.getElementById('user-dropdown');
+    dd.style.display = dd.style.display === 'none' ? 'block' : 'none';
+  }
+  document.addEventListener('click', e => {
+    const wrap = document.getElementById('user-dropdown-wrap');
+    if (wrap && !wrap.contains(e.target)) {
+      const dd = document.getElementById('user-dropdown');
+      if (dd) dd.style.display = 'none';
+    }
+  });
+  </script>
+</body>
+</html>

@@ -1,0 +1,752 @@
+{% extends "base.html" %}
+{% block title %}Book Appointment - MediSlot{% endblock %}
+
+{% block content %}
+<div style="background:var(--gray-50);min-height:calc(100vh - 65px);padding:2rem 0;">
+  <div class="container" style="max-width:960px;">
+
+    <!-- Booking Progress -->
+    <div class="card mb-6">
+      <div class="card-body" style="padding:1.25rem 2rem;">
+        <div class="steps" id="booking-steps">
+          <div class="step active" id="step-1-ind">
+            <div class="step-circle">1</div>
+            <span class="step-label">Select Slot</span>
+          </div>
+          <div class="step-line"></div>
+          <div class="step" id="step-2-ind">
+            <div class="step-circle">2</div>
+            <span class="step-label">Patient Details</span>
+          </div>
+          <div class="step-line"></div>
+          <div class="step" id="step-3-ind">
+            <div class="step-circle">3</div>
+            <span class="step-label">Review & Pay</span>
+          </div>
+          <div class="step-line"></div>
+          <div class="step" id="step-4-ind">
+            <div class="step-circle">✓</div>
+            <span class="step-label">Confirmed</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 1: Select Doctor & Slot -->
+    <div id="step-1" class="fade-in">
+      <div style="display:grid;grid-template-columns:1fr 320px;gap:1.5rem;align-items:start;">
+        <div>
+          <!-- Step 1a: Select Hospital if not given -->
+          <div class="card mb-4" id="hospital-select-card" style="display:none;">
+            <div class="card-header">Step 1: Select Hospital</div>
+            <div class="card-body">
+              <select class="form-control" id="hospital-select" onchange="onHospitalSelect()">
+                <option value="">Choose a hospital...</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Doctor Info -->
+          <div class="card mb-4" id="doctor-info-card" style="display:none;">
+            <div class="card-body">
+              <div class="flex gap-4 items-start">
+                <div id="doc-avatar" class="doctor-avatar" style="width:80px;height:80px;font-size:2.25rem;flex-shrink:0;">👨‍⚕️</div>
+                <div class="flex-1">
+                  <div class="flex items-start justify-between">
+                    <div>
+                      <h3 id="doc-name">Loading...</h3>
+                      <p class="text-primary font-semibold text-sm" id="doc-speciality"></p>
+                    </div>
+                    <span id="doc-demo-badge"></span>
+                  </div>
+                  <div class="flex items-center gap-4 mt-2 flex-wrap">
+                    <span class="text-sm text-muted" id="doc-exp"></span>
+                    <span class="text-sm font-semibold text-teal" id="doc-fee"></span>
+                    <span class="text-sm text-muted" id="doc-hospital"></span>
+                  </div>
+                  <div id="doc-quals" class="text-xs text-muted mt-1"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Date Selection -->
+          <div class="card mb-4" id="calendar-card" style="display:none;">
+            <div class="card-header">Step 2: Select Date</div>
+            <div class="card-body p-0">
+              <div class="calendar" id="appointment-calendar"></div>
+            </div>
+          </div>
+
+          <!-- Time Slot Selection -->
+          <div class="card" id="slots-card" style="display:none;">
+            <div class="card-header">
+              Step 3: Select Time Slot
+              <span class="text-xs text-muted ml-2" id="selected-date-label"></span>
+            </div>
+            <div class="card-body">
+              <div id="slots-loading" class="text-center py-4" style="display:none;">
+                <div class="spinner mb-2"></div>
+                <p class="text-muted text-sm">Loading available slots...</p>
+              </div>
+              <div id="slots-container">
+                <div class="empty-state" style="padding:2rem;">
+                  <div class="icon">📅</div>
+                  <p>Select a date to view available time slots</p>
+                </div>
+              </div>
+              <div id="reservation-timer" class="alert alert-warning mt-4" style="display:none;">
+                ⏰ Slot reserved for <strong id="timer-countdown">10:00</strong>. Complete booking before it expires.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Booking Summary -->
+        <div>
+          <div class="card" style="position:sticky;top:80px;">
+            <div class="card-header">Booking Summary</div>
+            <div class="card-body">
+              <div id="summary-empty" class="text-center text-muted py-4 text-sm">
+                <div style="font-size:2rem;margin-bottom:0.5rem;">📋</div>
+                Select a doctor and time slot
+              </div>
+              <div id="summary-content" style="display:none;">
+                <div style="display:flex;flex-direction:column;gap:0.75rem;">
+                  <div class="flex justify-between text-sm">
+                    <span class="text-muted">Doctor</span>
+                    <span class="font-semibold text-right" id="sum-doctor">—</span>
+                  </div>
+                  <div class="flex justify-between text-sm">
+                    <span class="text-muted">Hospital</span>
+                    <span class="font-semibold text-right" id="sum-hospital">—</span>
+                  </div>
+                  <div class="flex justify-between text-sm">
+                    <span class="text-muted">Speciality</span>
+                    <span class="font-semibold" id="sum-spec">—</span>
+                  </div>
+                  <div class="flex justify-between text-sm" id="sum-date-row" style="display:none!important;">
+                    <span class="text-muted">Date</span>
+                    <span class="font-semibold" id="sum-date">—</span>
+                  </div>
+                  <div class="flex justify-between text-sm" id="sum-time-row" style="display:none!important;">
+                    <span class="text-muted">Time</span>
+                    <span class="font-semibold text-primary" id="sum-time">—</span>
+                  </div>
+                  <div class="divider"></div>
+                  <div class="flex justify-between">
+                    <span class="font-semibold">Consultation Fee</span>
+                    <span class="font-bold text-teal text-lg" id="sum-fee">—</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card-footer">
+              <button class="btn btn-primary w-full" id="next-step-btn" onclick="goToStep2()" disabled>
+                Continue →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Patient Details -->
+    <div id="step-2" style="display:none;" class="fade-in">
+      <div style="display:grid;grid-template-columns:1fr 320px;gap:1.5rem;align-items:start;">
+        <div class="card">
+          <div class="card-header">Patient Information</div>
+          <div class="card-body">
+            <div id="family-select-section" style="display:none;" class="mb-4">
+              <label class="form-label">Booking for</label>
+              <select class="form-control" id="family-member-select" onchange="onFamilySelect()">
+                <option value="">Myself</option>
+              </select>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+              <div class="form-group" style="grid-column:1/-1;">
+                <label class="form-label">Full Name <span class="required">*</span></label>
+                <input type="text" id="p-name" class="form-control" placeholder="Patient's full name" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Age <span class="required">*</span></label>
+                <input type="number" id="p-age" class="form-control" placeholder="Age" min="0" max="120" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Gender</label>
+                <select id="p-gender" class="form-control">
+                  <option value="">Select</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Mobile Number <span class="required">*</span></label>
+                <input type="tel" id="p-mobile" class="form-control" placeholder="10-digit number" maxlength="10" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <input type="email" id="p-email" class="form-control" placeholder="email@example.com">
+              </div>
+              <div class="form-group" style="grid-column:1/-1;">
+                <label class="form-label">Reason for Visit <span class="required">*</span></label>
+                <textarea id="p-reason" class="form-control" placeholder="Describe your symptoms or reason for consultation..." rows="3" required></textarea>
+              </div>
+              <div class="form-group" style="grid-column:1/-1;">
+                <label class="form-label">Medical History <small class="text-muted">(Optional)</small></label>
+                <textarea id="p-history" class="form-control" placeholder="Any relevant medical history, allergies, or current medications..." rows="2"></textarea>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Payment Method <span class="required">*</span></label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                <label style="display:flex;align-items:center;gap:0.75rem;padding:1rem;border:1.5px solid var(--gray-300);border-radius:var(--radius-sm);cursor:pointer;transition:var(--transition);" id="pay-online-label">
+                  <input type="radio" name="payment-method" value="online" id="pay-online" style="accent-color:var(--primary);" onchange="updatePayLabel()">
+                  <div>
+                    <div class="font-semibold text-sm">Pay Online</div>
+                    <div class="text-xs text-muted">Razorpay (UPI, Card, Net Banking)</div>
+                  </div>
+                </label>
+                <label style="display:flex;align-items:center;gap:0.75rem;padding:1rem;border:1.5px solid var(--gray-300);border-radius:var(--radius-sm);cursor:pointer;transition:var(--transition);" id="pay-hospital-label">
+                  <input type="radio" name="payment-method" value="pay_at_hospital" id="pay-hospital" checked style="accent-color:var(--primary);" onchange="updatePayLabel()">
+                  <div>
+                    <div class="font-semibold text-sm">Pay at Hospital</div>
+                    <div class="text-xs text-muted">Cash / Card at reception</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="card-footer flex gap-3">
+            <button class="btn btn-ghost" onclick="goToStep1()">← Back</button>
+            <button class="btn btn-primary flex-1" onclick="goToStep3()">Review Booking →</button>
+          </div>
+        </div>
+
+        <!-- Summary sidebar -->
+        <div class="card" style="position:sticky;top:80px;">
+          <div class="card-header">Appointment Summary</div>
+          <div class="card-body">
+            <div style="display:flex;flex-direction:column;gap:0.75rem;">
+              <div class="flex justify-between text-sm">
+                <span class="text-muted">Doctor</span>
+                <span class="font-semibold text-right" id="sum2-doctor">—</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-muted">Date & Time</span>
+                <span class="font-semibold text-primary text-right" id="sum2-datetime">—</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-muted">Hospital</span>
+                <span class="font-semibold text-right" id="sum2-hospital">—</span>
+              </div>
+              <div class="divider"></div>
+              <div class="flex justify-between">
+                <span class="font-semibold">Fee</span>
+                <span class="font-bold text-teal" id="sum2-fee">—</span>
+              </div>
+            </div>
+            <div id="reservation-timer2" class="alert alert-warning mt-3" style="display:none;padding:0.5rem 0.75rem;">
+              ⏰ <strong id="timer-countdown2">10:00</strong> remaining
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Review & Confirm -->
+    <div id="step-3" style="display:none;" class="fade-in">
+      <div style="display:grid;grid-template-columns:1fr 320px;gap:1.5rem;align-items:start;">
+        <div class="card">
+          <div class="card-header">Review Your Booking</div>
+          <div class="card-body">
+            <div id="review-content"></div>
+          </div>
+          <div class="card-footer flex gap-3">
+            <button class="btn btn-ghost" onclick="goToStep2()">← Edit Details</button>
+            <button class="btn btn-primary flex-1" id="confirm-btn" onclick="confirmBooking()">
+              ✅ Confirm Appointment
+            </button>
+          </div>
+        </div>
+
+        <div class="card" style="position:sticky;top:80px;">
+          <div class="card-body">
+            <h4 class="mb-3">Important Notes</h4>
+            <div style="display:flex;flex-direction:column;gap:0.75rem;">
+              <div class="flex gap-2 text-sm"><span>🕐</span><span>Arrive 15 minutes before your appointment</span></div>
+              <div class="flex gap-2 text-sm"><span>📋</span><span>Bring previous reports and prescriptions</span></div>
+              <div class="flex gap-2 text-sm"><span>🆔</span><span>Carry a government-issued photo ID</span></div>
+              <div class="flex gap-2 text-sm"><span>📞</span><span>You'll receive SMS/email confirmation</span></div>
+              <div class="flex gap-2 text-sm"><span>❌</span><span>Free cancellation up to 2 hours before</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let bookingData = {
+  doctorId: null, hospitalId: null, departmentId: null,
+  slotId: null, slotDate: null, slotTime: null, slotEndTime: null,
+  reservationToken: null, reservationExpiry: null,
+  doctor: null, hospital: null,
+  timerInterval: null,
+};
+
+const params = new URLSearchParams(window.location.search);
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const authRes = await API.get('/api/auth/me');
+  if (!authRes || !authRes.data.authenticated) {
+    window.location.href = '/login?next=/book' + window.location.search;
+    return;
+  }
+
+  const user = authRes.data.user;
+  document.getElementById('p-name').value = `${user.first_name} ${user.last_name}`;
+  document.getElementById('p-email').value = user.email;
+
+  // Load family members
+  const fmRes = await API.get('/api/patient/family-members');
+  if (fmRes && fmRes.ok && fmRes.data.family_members.length > 0) {
+    const sel = document.getElementById('family-member-select');
+    fmRes.data.family_members.forEach(fm => {
+      sel.innerHTML += `<option value="${escapeHtml(fm.id)}">${escapeHtml(fm.name)} (${escapeHtml(fm.relationship)})</option>`;
+    });
+    document.getElementById('family-select-section').style.display = 'block';
+  }
+
+  // Load mobile from patient profile
+  const profRes = await API.get('/api/patient/profile');
+  if (profRes && profRes.ok && profRes.data.user && profRes.data.user.mobile) {
+    document.getElementById('p-mobile').value = profRes.data.user.mobile;
+  }
+
+  const doctorId = params.get('doctor_id');
+  const hospitalId = params.get('hospital_id');
+
+  if (doctorId) {
+    bookingData.doctorId = parseInt(doctorId);
+    if (hospitalId) {
+      bookingData.hospitalId = parseInt(hospitalId);
+      await loadDoctorAndCalendar();
+    } else {
+      await loadDoctorAndCalendar();
+    }
+  } else {
+    // Show hospital selector
+    await loadHospitals();
+    document.getElementById('hospital-select-card').style.display = 'block';
+  }
+});
+
+async function loadHospitals() {
+  const res = await API.get('/api/hospitals/');
+  if (res && res.ok) {
+    const sel = document.getElementById('hospital-select');
+    res.data.hospitals.forEach(h => {
+      sel.innerHTML += `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)} - ${escapeHtml(h.city)}</option>`;
+    });
+  }
+}
+
+async function onHospitalSelect() {
+  const hId = document.getElementById('hospital-select').value;
+  if (!hId) return;
+  bookingData.hospitalId = parseInt(hId);
+  if (bookingData.doctorId) await loadDoctorAndCalendar();
+}
+
+async function loadDoctorAndCalendar() {
+  if (!bookingData.doctorId) return;
+  Loading.show('Loading doctor information...');
+
+  const res = await API.get(`/api/doctors/${bookingData.doctorId}`);
+  Loading.hide();
+  if (!res || !res.ok) { Toast.error('Doctor not found'); return; }
+
+  const doc = res.data;
+  bookingData.doctor = doc;
+
+  // If no hospital specified, pick primary
+  if (!bookingData.hospitalId && doc.hospitals && doc.hospitals.length > 0) {
+    bookingData.hospitalId = doc.hospitals[0].hospital_id;
+    bookingData.departmentId = doc.hospitals[0].department_id;
+  }
+
+  // Render doctor card
+  document.getElementById('doc-name').textContent = doc.full_name;
+  document.getElementById('doc-speciality').textContent = doc.speciality;
+  document.getElementById('doc-exp').textContent = `${doc.experience_years} years exp`;
+  document.getElementById('doc-fee').textContent = Format.currency(doc.consultation_fee);
+  const h = doc.hospitals && doc.hospitals.find(h => h.hospital_id === bookingData.hospitalId);
+  document.getElementById('doc-hospital').textContent = h ? `🏥 ${h.hospital_name}` : '';
+  if (doc.qualifications.length) {
+    document.getElementById('doc-quals').textContent = doc.qualifications.map(q => q.degree).join(' · ');
+  }
+  if (doc.is_demo) {
+    document.getElementById('doc-demo-badge').innerHTML = '<span class="demo-badge">DEMO</span>';
+  }
+
+  document.getElementById('doctor-info-card').style.display = 'block';
+
+  // Update summary
+  document.getElementById('sum-doctor').textContent = doc.full_name;
+  document.getElementById('sum-spec').textContent = doc.speciality;
+  document.getElementById('sum-fee').textContent = Format.currency(doc.consultation_fee);
+  if (h) document.getElementById('sum-hospital').textContent = h.hospital_name;
+  document.getElementById('summary-content').style.display = 'block';
+  document.getElementById('summary-empty').style.display = 'none';
+
+  // Store hospital name
+  bookingData.hospital = h;
+
+  // Render calendar
+  await renderCalendar(new Date());
+  document.getElementById('calendar-card').style.display = 'block';
+}
+
+// ── Calendar ──────────────────────────────────────────────────
+let currentCalMonth = new Date();
+let availabilityData = {};
+
+async function renderCalendar(monthDate) {
+  const calEl = document.getElementById('appointment-calendar');
+  calEl.innerHTML = '<div class="text-center py-4"><div class="spinner"></div></div>';
+
+  const startDate = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
+  const year = monthDate.getFullYear(), month = monthDate.getMonth();
+
+  const avRes = await API.get(
+    `/api/doctors/${bookingData.doctorId}/availability?hospital_id=${bookingData.hospitalId}&days=60`
+  );
+  if (avRes && avRes.ok) availabilityData = avRes.data.availability;
+
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstDay = (startDate.getDay() + 6) % 7; // Monday start
+
+  const dayNames = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  let html = `
+    <div class="calendar-header">
+      <button class="btn btn-ghost btn-sm" onclick="prevMonth()">‹</button>
+      <strong>${monthNames[month]} ${year}</strong>
+      <button class="btn btn-ghost btn-sm" onclick="nextMonth()">›</button>
+    </div>
+    <div class="calendar-grid" style="padding:0.75rem;">
+      ${dayNames.map(d => `<div class="calendar-day-name">${d}</div>`).join('')}
+      ${Array(firstDay).fill('<div class="calendar-day"></div>').join('')}
+  `;
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dayDate = new Date(year, month, d);
+    const isToday = dayDate.getTime() === today.getTime();
+    const isPast = dayDate < today;
+    const avInfo = availabilityData[dateStr];
+    const hasSlots = avInfo && avInfo.available > 0;
+
+    let classes = 'calendar-day';
+    let onclick = '';
+    if (isPast) classes += ' unavailable';
+    else if (hasSlots) { classes += ' has-slots'; onclick = `onclick="selectDate('${dateStr}', event)"`; }
+    else classes += ' unavailable';
+    if (isToday) classes += ' today';
+
+    html += `<div class="${classes}" ${onclick}>
+      <span>${d}</span>
+      ${hasSlots ? '<span class="slot-dot"></span>' : ''}
+    </div>`;
+  }
+
+  html += '</div>';
+  calEl.innerHTML = html;
+}
+
+function prevMonth() {
+  currentCalMonth = new Date(currentCalMonth.getFullYear(), currentCalMonth.getMonth() - 1, 1);
+  renderCalendar(currentCalMonth);
+}
+function nextMonth() {
+  currentCalMonth = new Date(currentCalMonth.getFullYear(), currentCalMonth.getMonth() + 1, 1);
+  renderCalendar(currentCalMonth);
+}
+
+async function selectDate(dateStr, event) {
+  document.querySelectorAll('.calendar-day').forEach(d => d.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+
+  bookingData.slotDate = dateStr;
+  bookingData.slotId = null;
+  bookingData.reservationToken = null;
+  document.getElementById('next-step-btn').disabled = true;
+
+  const formatted = Format.date(dateStr);
+  document.getElementById('selected-date-label').textContent = formatted;
+
+  document.getElementById('slots-card').style.display = 'block';
+  document.getElementById('slots-loading').style.display = 'block';
+  document.getElementById('slots-container').innerHTML = '';
+
+  const res = await API.get(
+    `/api/doctors/${bookingData.doctorId}/slots?date=${dateStr}&hospital_id=${bookingData.hospitalId}`
+  );
+
+  document.getElementById('slots-loading').style.display = 'none';
+
+  if (!res || !res.ok) {
+    document.getElementById('slots-container').innerHTML = '<p class="text-muted text-sm">Could not load slots.</p>';
+    return;
+  }
+
+  const slots = res.data.slots;
+  if (!slots.length) {
+    document.getElementById('slots-container').innerHTML = '<div class="empty-state" style="padding:2rem;"><div class="icon">📅</div><p>No slots available on this date.</p></div>';
+    return;
+  }
+
+  const available = slots.filter(s => s.available);
+  const booked = slots.filter(s => !s.available);
+
+  let html = '';
+  if (available.length) {
+    html += `<p class="text-sm font-semibold text-gray mb-3">Available (${available.length} slots)</p>`;
+    html += '<div class="slot-grid mb-4">';
+    available.forEach(s => {
+      html += `<button class="slot-btn" id="slot-${Number(s.id)}" onclick="selectSlot(${Number(s.id)},${escapeHtml(JSON.stringify(String(s.start_time)))},${escapeHtml(JSON.stringify(String(s.end_time)))},${escapeHtml(JSON.stringify(String(s.display_time)))})">${escapeHtml(s.display_time)}</button>`;
+    });
+    html += '</div>';
+  }
+  if (booked.length) {
+    html += `<p class="text-xs text-muted mb-2">Booked (${booked.length})</p>`;
+    html += '<div class="slot-grid">';
+    booked.forEach(s => {
+      html += `<button class="slot-btn booked" disabled>${escapeHtml(s.display_time)}</button>`;
+    });
+    html += '</div>';
+  }
+
+  document.getElementById('slots-container').innerHTML = html;
+}
+
+async function selectSlot(slotId, startTime, endTime, displayTime) {
+  // Deselect others
+  document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById(`slot-${slotId}`).classList.add('selected');
+
+  // Show reserving
+  const slotBtn = document.getElementById(`slot-${slotId}`);
+  slotBtn.textContent = '⏳';
+
+  // Reserve slot
+  const res = await API.post('/api/appointments/reserve-slot', { slot_id: slotId });
+
+  if (!res || !res.ok) {
+    slotBtn.textContent = displayTime;
+    slotBtn.classList.remove('selected');
+    slotBtn.classList.add('booked');
+    slotBtn.disabled = true;
+    Toast.error('Slot unavailable', res?.data?.error || 'Please select another slot.');
+    return;
+  }
+
+  slotBtn.textContent = displayTime;
+  bookingData.slotId = slotId;
+  bookingData.slotTime = startTime;
+  bookingData.slotEndTime = endTime;
+  bookingData.reservationToken = res.data.token;
+  bookingData.reservationExpiry = new Date(res.data.expires_at);
+
+  document.getElementById('sum-date-row').style.display = 'flex';
+  document.getElementById('sum-time-row').style.display = 'flex';
+  document.getElementById('sum-date').textContent = Format.date(bookingData.slotDate);
+  document.getElementById('sum-time').textContent = displayTime;
+
+  document.getElementById('next-step-btn').disabled = false;
+
+  // Start countdown timer
+  startReservationTimer();
+
+  Toast.success('Slot reserved!', 'Complete booking within 10 minutes.');
+}
+
+function startReservationTimer() {
+  if (bookingData.timerInterval) clearInterval(bookingData.timerInterval);
+  const timers = ['timer-countdown', 'timer-countdown2'];
+  const timerDivs = ['reservation-timer', 'reservation-timer2'];
+  timerDivs.forEach(id => document.getElementById(id).style.display = 'flex');
+
+  bookingData.timerInterval = setInterval(() => {
+    const remaining = Math.max(0, (bookingData.reservationExpiry - new Date()) / 1000);
+    const mins = Math.floor(remaining / 60);
+    const secs = Math.floor(remaining % 60);
+    const str = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+    timers.forEach(id => { const el = document.getElementById(id); if (el) el.textContent = str; });
+
+    if (remaining <= 0) {
+      clearInterval(bookingData.timerInterval);
+      bookingData.slotId = null;
+      bookingData.reservationToken = null;
+      document.getElementById('next-step-btn').disabled = true;
+      Toast.warning('Reservation expired', 'Please select a slot again.');
+      timerDivs.forEach(id => document.getElementById(id).style.display = 'none');
+      document.querySelectorAll('.slot-btn.selected').forEach(b => {
+        b.classList.remove('selected'); b.classList.add('booked'); b.disabled = true;
+      });
+    }
+  }, 1000);
+}
+
+function goToStep1() {
+  document.getElementById('step-1').style.display = 'block';
+  document.getElementById('step-2').style.display = 'none';
+  updateStepIndicator(1);
+}
+
+function goToStep2() {
+  if (!bookingData.slotId || !bookingData.reservationToken) {
+    Toast.warning('Select a time slot first');
+    return;
+  }
+  document.getElementById('step-1').style.display = 'none';
+  document.getElementById('step-2').style.display = 'block';
+  document.getElementById('step-3').style.display = 'none';
+
+  // Sync summary
+  const doc = bookingData.doctor;
+  document.getElementById('sum2-doctor').textContent = doc.full_name;
+  document.getElementById('sum2-datetime').textContent =
+    `${Format.date(bookingData.slotDate)} · ${Format.time(bookingData.slotTime)}`;
+  document.getElementById('sum2-hospital').textContent =
+    bookingData.hospital ? bookingData.hospital.hospital_name : '—';
+  document.getElementById('sum2-fee').textContent = Format.currency(doc.consultation_fee);
+
+  updateStepIndicator(2);
+}
+
+function goToStep3() {
+  const name = document.getElementById('p-name').value.trim();
+  const mobile = document.getElementById('p-mobile').value.trim();
+  const reason = document.getElementById('p-reason').value.trim();
+  if (!name || !mobile || !reason) {
+    Toast.warning('Required fields missing', 'Please fill name, mobile and reason for visit.');
+    return;
+  }
+
+  const doc = bookingData.doctor;
+  const payMethod = document.querySelector('input[name="payment-method"]:checked').value;
+
+  document.getElementById('review-content').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+      <div>
+        <h4 class="mb-3">Appointment Details</h4>
+        <div style="display:flex;flex-direction:column;gap:0.75rem;">
+          <div class="flex gap-3 text-sm"><span class="text-muted" style="min-width:120px;">Doctor</span><strong>${escapeHtml(doc.full_name)}</strong></div>
+          <div class="flex gap-3 text-sm"><span class="text-muted" style="min-width:120px;">Speciality</span><span>${escapeHtml(doc.speciality)}</span></div>
+          <div class="flex gap-3 text-sm"><span class="text-muted" style="min-width:120px;">Hospital</span><span>${escapeHtml(bookingData.hospital?.hospital_name || '—')}</span></div>
+          <div class="flex gap-3 text-sm"><span class="text-muted" style="min-width:120px;">Date</span><strong class="text-primary">${Format.date(bookingData.slotDate)}</strong></div>
+          <div class="flex gap-3 text-sm"><span class="text-muted" style="min-width:120px;">Time</span><strong class="text-primary">${Format.time(bookingData.slotTime)}</strong></div>
+          <div class="flex gap-3 text-sm"><span class="text-muted" style="min-width:120px;">Consultation Fee</span><strong class="text-teal">${Format.currency(doc.consultation_fee)}</strong></div>
+          <div class="flex gap-3 text-sm"><span class="text-muted" style="min-width:120px;">Payment</span><span>${payMethod === 'online' ? '💳 Online Payment' : '🏥 Pay at Hospital'}</span></div>
+        </div>
+      </div>
+      <div>
+        <h4 class="mb-3">Patient Details</h4>
+        <div style="display:flex;flex-direction:column;gap:0.75rem;">
+          <div class="flex gap-3 text-sm"><span class="text-muted" style="min-width:100px;">Name</span><strong>${escapeHtml(document.getElementById('p-name').value)}</strong></div>
+          <div class="flex gap-3 text-sm"><span class="text-muted" style="min-width:100px;">Age</span><span>${escapeHtml(document.getElementById('p-age').value || '—')}</span></div>
+          <div class="flex gap-3 text-sm"><span class="text-muted" style="min-width:100px;">Gender</span><span>${escapeHtml(document.getElementById('p-gender').value || '—')}</span></div>
+          <div class="flex gap-3 text-sm"><span class="text-muted" style="min-width:100px;">Mobile</span><strong>${escapeHtml(document.getElementById('p-mobile').value)}</strong></div>
+          <div class="flex gap-3 text-sm"><span class="text-muted" style="min-width:100px;">Reason</span><span style="max-width:200px;">${escapeHtml(document.getElementById('p-reason').value)}</span></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('step-2').style.display = 'none';
+  document.getElementById('step-3').style.display = 'block';
+  updateStepIndicator(3);
+}
+
+async function confirmBooking() {
+  if (!bookingData.reservationToken || !bookingData.slotId) {
+    Toast.error('Reservation expired', 'Please start the booking again.');
+    goToStep1();
+    return;
+  }
+
+  const btn = document.getElementById('confirm-btn');
+  btn.classList.add('btn-loading');
+  btn.disabled = true;
+
+  const payMethod = document.querySelector('input[name="payment-method"]:checked').value;
+  const fmSelect = document.getElementById('family-member-select');
+
+  const payload = {
+    slot_id: bookingData.slotId,
+    reservation_token: bookingData.reservationToken,
+    doctor_id: bookingData.doctorId,
+    hospital_id: bookingData.hospitalId,
+    department_id: bookingData.departmentId,
+    patient_name: document.getElementById('p-name').value.trim(),
+    patient_age: parseInt(document.getElementById('p-age').value) || null,
+    patient_gender: document.getElementById('p-gender').value || null,
+    patient_mobile: document.getElementById('p-mobile').value.trim(),
+    patient_email: document.getElementById('p-email').value.trim(),
+    reason_for_visit: document.getElementById('p-reason').value.trim(),
+    medical_history: document.getElementById('p-history').value.trim(),
+    payment_method: payMethod,
+    family_member_id: fmSelect.value ? parseInt(fmSelect.value) : null,
+  };
+
+  const res = await API.post('/api/appointments/book', payload);
+
+  btn.classList.remove('btn-loading');
+  btn.disabled = false;
+
+  if (res && res.ok) {
+    if (bookingData.timerInterval) clearInterval(bookingData.timerInterval);
+    Toast.success('Appointment confirmed!', `Booking ID: ${res.data.appointment_id}`);
+    setTimeout(() => {
+      window.location.href = `/booking/confirm/${res.data.appointment_id}`;
+    }, 800);
+  } else {
+    Toast.error('Booking failed', res?.data?.error || 'Please try again.');
+  }
+}
+
+function updateStepIndicator(step) {
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById(`step-${i}-ind`);
+    el.classList.remove('active', 'completed');
+    if (i < step) el.classList.add('completed');
+    else if (i === step) el.classList.add('active');
+  }
+}
+
+function onFamilySelect() {
+  const fmId = document.getElementById('family-member-select').value;
+  if (!fmId) return; // reset to self — handled by pre-filled fields
+  // In a full implementation, fetch family member details and populate fields
+}
+
+function updatePayLabel() {
+  const online = document.getElementById('pay-online').checked;
+  document.getElementById('pay-online-label').style.borderColor = online ? 'var(--primary)' : 'var(--gray-300)';
+  document.getElementById('pay-hospital-label').style.borderColor = !online ? 'var(--primary)' : 'var(--gray-300)';
+}
+updatePayLabel();
+</script>
+{% endblock %}

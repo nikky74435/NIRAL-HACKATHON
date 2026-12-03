@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Booking Confirmed - MediSlot{% endblock %}
+
+{% block content %}
+<div style="background:var(--gray-50);min-height:calc(100vh - 65px);padding:3rem 1rem;">
+  <div class="container" style="max-width:720px;">
+
+    <!-- Success Header -->
+    <div class="card mb-6" style="overflow:hidden;">
+      <div style="background:linear-gradient(135deg,var(--primary),var(--teal));padding:3rem 2rem;text-align:center;color:white;">
+        <div style="width:80px;height:80px;background:rgba(255,255,255,0.2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.5rem;margin:0 auto 1rem;">✅</div>
+        <h2 style="color:white;font-size:1.75rem;margin-bottom:0.5rem;">Appointment Confirmed!</h2>
+        <p style="color:rgba(255,255,255,0.85);">Your appointment has been successfully booked</p>
+        <div style="background:rgba(255,255,255,0.15);border-radius:var(--radius);padding:1rem 1.5rem;margin-top:1.5rem;display:inline-block;">
+          <div style="font-size:0.8rem;opacity:0.8;text-transform:uppercase;letter-spacing:0.1em;">Booking ID</div>
+          <div id="booking-id" style="font-size:1.5rem;font-weight:900;letter-spacing:2px;font-family:monospace;">Loading...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Token Card -->
+    <div class="token-card mb-6" id="token-section" style="display:none;">
+      <div class="token-label mb-2">YOUR TOKEN NUMBER</div>
+      <div class="token-number" id="token-number">—</div>
+      <div class="token-label mt-2">Present this at the hospital reception</div>
+    </div>
+
+    <!-- Appointment Details -->
+    <div class="card mb-4" id="appt-details" style="display:none;">
+      <div class="card-header flex justify-between items-center">
+        Appointment Details
+        <button class="btn btn-outline btn-sm" onclick="window.print()">🖨 Print</button>
+      </div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+          <div>
+            <div style="display:flex;flex-direction:column;gap:0.875rem;">
+              <div>
+                <div class="text-xs text-muted uppercase tracking" style="letter-spacing:0.05em;margin-bottom:0.25rem;">Doctor</div>
+                <div class="font-semibold" id="conf-doctor">—</div>
+              </div>
+              <div>
+                <div class="text-xs text-muted uppercase" style="letter-spacing:0.05em;margin-bottom:0.25rem;">Speciality</div>
+                <div id="conf-spec">—</div>
+              </div>
+              <div>
+                <div class="text-xs text-muted uppercase" style="letter-spacing:0.05em;margin-bottom:0.25rem;">Hospital</div>
+                <div id="conf-hospital">—</div>
+              </div>
+              <div>
+                <div class="text-xs text-muted uppercase" style="letter-spacing:0.05em;margin-bottom:0.25rem;">Department</div>
+                <div id="conf-dept">—</div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div style="display:flex;flex-direction:column;gap:0.875rem;">
+              <div>
+                <div class="text-xs text-muted uppercase" style="letter-spacing:0.05em;margin-bottom:0.25rem;">Patient Name</div>
+                <div class="font-semibold" id="conf-patient">—</div>
+              </div>
+              <div>
+                <div class="text-xs text-muted uppercase" style="letter-spacing:0.05em;margin-bottom:0.25rem;">Date</div>
+                <div class="font-semibold text-primary" id="conf-date">—</div>
+              </div>
+              <div>
+                <div class="text-xs text-muted uppercase" style="letter-spacing:0.05em;margin-bottom:0.25rem;">Time</div>
+                <div class="font-semibold text-primary" id="conf-time">—</div>
+              </div>
+              <div>
+                <div class="text-xs text-muted uppercase" style="letter-spacing:0.05em;margin-bottom:0.25rem;">Status</div>
+                <div id="conf-status">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+          <div style="background:var(--gray-50);border-radius:var(--radius-sm);padding:1rem;">
+            <div class="text-xs text-muted mb-1">Consultation Fee</div>
+            <div class="font-bold text-teal text-lg" id="conf-fee">—</div>
+            <div class="text-xs text-muted mt-1" id="conf-payment-status">—</div>
+          </div>
+          <div style="background:var(--gray-50);border-radius:var(--radius-sm);padding:1rem;" id="pay-action-section">
+            <div class="text-xs text-muted mb-1">Payment</div>
+            <div id="payment-action"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="card mb-4" id="actions-card" style="display:none;">
+      <div class="card-body flex gap-3 flex-wrap">
+        <a href="/patient/appointments" class="btn btn-outline flex-1">📅 My Appointments</a>
+        <button class="btn btn-primary flex-1" onclick="window.location='/'">🏠 Back to Home</button>
+      </div>
+    </div>
+
+    <!-- Notes -->
+    <div class="card">
+      <div class="card-body">
+        <h4 class="mb-3">📌 Before Your Appointment</h4>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+          <div class="flex gap-2 text-sm"><span>🕐</span><span>Arrive 15 minutes early</span></div>
+          <div class="flex gap-2 text-sm"><span>📋</span><span>Bring previous reports</span></div>
+          <div class="flex gap-2 text-sm"><span>🆔</span><span>Carry government photo ID</span></div>
+          <div class="flex gap-2 text-sm"><span>🎫</span><span>Show this token at reception</span></div>
+          <div class="flex gap-2 text-sm"><span>❌</span><span>Cancel if unable to attend</span></div>
+          <div class="flex gap-2 text-sm"><span>📱</span><span>Keep phone available</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const appointmentId = '{{ appointment_id }}';
+  if (!appointmentId) { window.location.href = '/'; return; }
+
+  const res = await API.get(`/api/appointments/${appointmentId}`);
+  if (!res || !res.ok) {
+    Toast.error('Could not load appointment');
+    return;
+  }
+
+  const appt = res.data;
+  document.getElementById('booking-id').textContent = appt.appointment_id;
+  document.getElementById('appt-details').style.display = 'block';
+  document.getElementById('actions-card').style.display = 'block';
+
+  document.getElementById('conf-doctor').textContent = `Dr. ${appt.doctor_name}`;
+  document.getElementById('conf-spec').textContent = appt.doctor?.speciality || '—';
+  document.getElementById('conf-hospital').textContent = appt.hospital_name || '—';
+  document.getElementById('conf-dept').textContent = appt.department_name || '—';
+  document.getElementById('conf-patient').textContent = appt.patient_name;
+  document.getElementById('conf-date').textContent = Format.date(appt.slot_date);
+  document.getElementById('conf-time').textContent = Format.time(appt.start_time);
+  document.getElementById('conf-status').innerHTML = Format.statusBadge(appt.status);
+  document.getElementById('conf-fee').textContent = Format.currency(appt.consultation_fee);
+
+  if (appt.queue_token) {
+    document.getElementById('token-section').style.display = 'block';
+    document.getElementById('token-number').textContent = appt.queue_token.token_number;
+  }
+
+  if (appt.payment) {
+    const p = appt.payment;
+    document.getElementById('conf-payment-status').innerHTML = Format.statusBadge(p.status);
+
+    if (p.method === 'pay_at_hospital') {
+      document.getElementById('payment-action').innerHTML = '<span class="badge badge-orange">Pay at Hospital</span>';
+    } else if (p.status === 'pending') {
+      document.getElementById('payment-action').innerHTML = `
+        <button class="btn btn-primary btn-sm w-full" onclick="simulatePayment('${encodeURIComponent(appt.appointment_id)}')">
+          💳 Pay Now (Dev Mode)
+        </button>
+      `;
+    } else {
+      document.getElementById('payment-action').innerHTML = '<span class="badge badge-green">✓ Paid</span>';
+    }
+  }
+});
+
+async function simulatePayment(appointmentId) {
+  const res = await API.post(`/api/payments/simulate/${appointmentId}`);
+  if (res && res.ok) {
+    Toast.success('Payment successful!', 'Dev mode simulation');
+    document.getElementById('payment-action').innerHTML = '<span class="badge badge-green">✓ Paid</span>';
+    document.getElementById('conf-payment-status').innerHTML = Format.statusBadge('paid');
+  }
+}
+</script>
+{% endblock %}

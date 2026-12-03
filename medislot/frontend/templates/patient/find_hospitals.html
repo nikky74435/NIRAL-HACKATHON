@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Find Hospitals - MediSlot{% endblock %}
+{% block content %}
+<div style="background:var(--navy);padding:2.5rem 0;">
+  <div class="container">
+    <h2 style="color:white;margin-bottom:1rem;">Find Hospitals</h2>
+    <div class="search-bar" style="max-width:700px;">
+      <span style="padding:0 0.75rem;font-size:1.1rem;">🔍</span>
+      <input type="text" id="search-input" placeholder="Search hospitals..." style="flex:1;padding:0.875rem 0.5rem;background:transparent;">
+      <div class="search-divider"></div>
+      <select id="city-filter" style="padding:0.875rem 1rem;border:none;outline:none;background:transparent;min-width:130px;">
+        <option value="">All Cities</option>
+      </select>
+      <button class="btn btn-primary" style="border-radius:0 var(--radius) var(--radius) 0;" onclick="searchHospitals()">Search</button>
+    </div>
+  </div>
+</div>
+
+<div class="container" style="padding:2rem 1.5rem;">
+  <div style="display:grid;grid-template-columns:240px 1fr;gap:2rem;align-items:start;">
+    <!-- Filters -->
+    <div class="filter-panel">
+      <div class="filter-section">
+        <div class="filter-title">Speciality</div>
+        <div id="spec-filters"></div>
+      </div>
+      <div class="filter-section">
+        <div class="filter-title">Type</div>
+        <label class="filter-option"><input type="checkbox" value="government" id="f-gov"> Government</label>
+        <label class="filter-option"><input type="checkbox" value="private" id="f-priv"> Private</label>
+        <label class="filter-option"><input type="checkbox" value="multispecialty" id="f-multi"> Multispecialty</label>
+        <label class="filter-option"><input type="checkbox" value="clinic" id="f-clinic"> Clinic</label>
+      </div>
+      <button class="btn btn-outline w-full btn-sm" onclick="clearFilters()">Clear Filters</button>
+    </div>
+
+    <!-- Results -->
+    <div>
+      <div class="flex items-center justify-between mb-4">
+        <div id="result-count" class="text-muted text-sm">Loading...</div>
+        <select class="form-control" style="width:auto;" id="sort-select" onchange="searchHospitals()">
+          <option value="rating">Best Rated</option>
+          <option value="name">Name A-Z</option>
+          <option value="newest">Newest</option>
+        </select>
+      </div>
+      <div id="hospitals-results" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.5rem;">
+        <div style="padding:3rem;text-align:center;grid-column:1/-1;"><div class="spinner"></div></div>
+      </div>
+      <div id="pagination"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+let currentPage = 1;
+
+async function loadCities() {
+  const res = await API.get('/api/hospitals/cities');
+  if (res && res.ok) {
+    const sel = document.getElementById('city-filter');
+    res.data.cities.forEach(c => { sel.innerHTML += `<option value="${escapeHtml(c.city)}">${escapeHtml(c.city)} (${escapeHtml(c.count)})</option>`; });
+  }
+}
+
+async function loadSpecialities() {
+  const res = await API.get('/api/departments/specialities');
+  if (res && res.ok) {
+    const container = document.getElementById('spec-filters');
+    res.data.specialities.slice(0,8).forEach(s => {
+      container.innerHTML += `<label class="filter-option"><input type="checkbox" value="${escapeHtml(s.slug)}" class="spec-filter"> ${escapeHtml(s.name)}</label>`;
+    });
+  }
+}
+
+async function searchHospitals(page = 1) {
+  currentPage = page;
+  const q = document.getElementById('search-input').value.trim();
+  const city = document.getElementById('city-filter').value;
+  const sort = document.getElementById('sort-select').value;
+  const checkedSpecs = [...document.querySelectorAll('.spec-filter:checked')].map(c => c.value);
+  const speciality = checkedSpecs[0] || '';
+
+  const params = new URLSearchParams({ page, per_page: 9, sort_by: sort });
+  if (q) params.set('q', q);
+  if (city) params.set('city', city);
+  if (speciality) params.set('speciality', speciality);
+
+  const container = document.getElementById('hospitals-results');
+  container.innerHTML = '<div style="padding:3rem;text-align:center;grid-column:1/-1;"><div class="spinner"></div></div>';
+
+  const res = await API.get(`/api/hospitals/?${params}`);
+  if (!res || !res.ok) { container.innerHTML = '<p class="text-muted">Error loading hospitals.</p>'; return; }
+
+  document.getElementById('result-count').textContent = `${res.data.total} hospital${res.data.total !== 1 ? 's' : ''} found`;
+
+  if (!res.data.hospitals.length) {
+    container.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><div class="icon">🏥</div><h3>No hospitals found</h3><p>Try adjusting your search filters</p></div>';
+    return;
+  }
+
+  container.innerHTML = res.data.hospitals.map(h => hospitalCard(h)).join('');
+  renderPagination('pagination', res.data.page, res.data.pages, searchHospitals);
+}
+
+function clearFilters() {
+  document.getElementById('search-input').value = '';
+  document.getElementById('city-filter').value = '';
+  document.querySelectorAll('.spec-filter, #f-gov, #f-priv, #f-multi, #f-clinic').forEach(c => c.checked = false);
+  searchHospitals();
+}
+
+document.getElementById('search-input').addEventListener('keydown', e => { if(e.key==='Enter') searchHospitals(); });
+
+document.addEventListener('DOMContentLoaded', async () => {
+  await Promise.all([loadCities(), loadSpecialities()]);
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('q')) document.getElementById('search-input').value = params.get('q');
+  if (params.get('city')) document.getElementById('city-filter').value = params.get('city');
+  searchHospitals();
+});
+</script>
+{% endblock %}

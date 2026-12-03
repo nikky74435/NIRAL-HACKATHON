@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}About MediSlot{% endblock %}
+{% block content %}
+<div style="background:var(--navy);padding:3rem 0;color:white;text-align:center;">
+  <div class="container">
+    <h2 style="color:white;">About MediSlot</h2>
+    <p style="color:rgba(255,255,255,0.75);margin-top:0.5rem;max-width:600px;margin-left:auto;margin-right:auto;">India's smartest hospital appointment booking platform</p>
+  </div>
+</div>
+<div class="container section">
+  <div style="max-width:800px;margin:0 auto;">
+    <div class="card card-body mb-6">
+      <div class="alert alert-warning mb-4"><span>⚠️</span><span>This is a <strong>DEMO APPLICATION</strong>. All hospitals, doctors and data shown are fictional and for demonstration purposes only.</span></div>
+      <h3 class="mb-3">What is MediSlot?</h3>
+      <p>MediSlot is a comprehensive hospital appointment booking platform that eliminates the need for phone calls, long queues and walk-in visits. Patients can search for hospitals, compare doctors, check real-time availability and reserve specific time slots for consultations.</p>
+      <h3 class="mt-6 mb-3">Technology Stack</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+        <div class="card card-body" style="background:var(--gray-50);">
+          <h4 class="mb-2">Backend</h4>
+          <ul style="list-style:none;display:flex;flex-direction:column;gap:0.5rem;font-size:0.875rem;">
+            <li>🐍 Python 3.12 + Flask</li>
+            <li>🗄️ SQLite (SQLAlchemy ORM)</li>
+            <li>🔐 Flask-Login + Flask-Bcrypt</li>
+            <li>⚙️ Custom slot engine with locking</li>
+          </ul>
+        </div>
+        <div class="card card-body" style="background:var(--gray-50);">
+          <h4 class="mb-2">Frontend</h4>
+          <ul style="list-style:none;display:flex;flex-direction:column;gap:0.5rem;font-size:0.875rem;">
+            <li>🌐 HTML5 + CSS3 + Vanilla JS</li>
+            <li>🎨 Custom CSS Design System</li>
+            <li>📱 Fully Responsive</li>
+            <li>⚡ Fetch API (no frameworks)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

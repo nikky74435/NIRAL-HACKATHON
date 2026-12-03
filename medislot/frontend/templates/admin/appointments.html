@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Hospital Appointments - MediSlot{% endblock %}
+{% block content %}
+<div class="dashboard-layout">
+  <div class="sidebar">
+    <div class="sidebar-nav">
+      <div class="sidebar-section-title">Hospital Admin</div>
+      <a href="/admin/dashboard"><span class="icon">📊</span> Dashboard</a>
+      <a href="/admin/appointments" class="active"><span class="icon">📅</span> Appointments</a>
+      <a href="/admin/queue"><span class="icon">🎫</span> Queue</a>
+      <a href="#" data-action="logout"><span class="icon">🚪</span> Logout</a>
+    </div>
+  </div>
+  <div class="dashboard-content">
+    <div class="flex items-center justify-between mb-6">
+      <h2>All Appointments</h2>
+      <div class="flex gap-2">
+        <input type="date" id="date-filter" class="form-control" style="width:auto;" onchange="loadAppts()">
+        <select id="status-filter" class="form-control" style="width:auto;" onchange="loadAppts()">
+          <option value="">All Status</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+    </div>
+    <div id="appts-container"><div class="text-center py-8"><div class="spinner spinner-lg"></div></div></div>
+    <div id="pagination"></div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const authRes = await API.get('/api/auth/me');
+  if (!authRes?.data?.authenticated || !['hospital_admin','super_admin'].includes(authRes.data.user.role)) {
+    window.location.href = '/login'; return;
+  }
+  loadAppts();
+});
+
+async function loadAppts(page=1) {
+  const date = document.getElementById('date-filter').value;
+  const status = document.getElementById('status-filter').value;
+  const params = new URLSearchParams({ page, per_page: 20 });
+  if (date) params.set('date', date);
+  if (status) params.set('status', status);
+
+  const container = document.getElementById('appts-container');
+  container.innerHTML = '<div class="text-center py-8"><div class="spinner spinner-lg"></div></div>';
+
+  const res = await API.get(`/api/hospital-admin/appointments?${params}`);
+  if (!res || !res.ok) return;
+
+  if (!res.data.appointments.length) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">📅</div><p>No appointments found</p></div>'; return;
+  }
+
+  container.innerHTML = `<div class="table-wrap"><table>
+    <thead><tr><th>Booking ID</th><th>Patient</th><th>Doctor</th><th>Date & Time</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+      ${res.data.appointments.map(a => `<tr>
+        <td><code style="font-size:0.8rem;">${escapeHtml(a.appointment_id)}</code></td>
+        <td><div class="font-semibold">${escapeHtml(a.patient_name)}</div><div class="text-xs text-muted">${escapeHtml(a.patient_mobile)}</div></td>
+        <td>Dr. ${escapeHtml(a.doctor_name)}</td>
+        <td>${Format.date(a.slot_date)}<br><span class="text-primary text-sm">${Format.time(a.start_time)}</span></td>
+        <td>${Format.statusBadge(a.status)}</td>
+        <td class="flex gap-1">
+          <a href="/booking/confirm/${encodeURIComponent(a.appointment_id)}" class="btn btn-ghost btn-sm">View</a>
+          ${a.status === 'confirmed' ? `<button class="btn btn-danger btn-sm" onclick="cancelAppt('${encodeURIComponent(a.appointment_id)}')">Cancel</button>` : ''}
+        </td>
+      </tr>`).join('')}
+    </tbody>
+  </table></div>`;
+  renderPagination('pagination', res.data.page, res.data.pages, loadAppts);
+}
+
+async function cancelAppt(id) {
+  confirmDialog('Cancel Appointment', 'Are you sure?', async () => {
+    const res = await API.post(`/api/appointments/${id}/cancel`, { reason: 'Cancelled by hospital admin' });
+    if (res && res.ok) { Toast.success('Cancelled'); loadAppts(); }
+    else Toast.error('Error', res?.data?.error);
+  });
+}
+</script>
+{% endblock %}

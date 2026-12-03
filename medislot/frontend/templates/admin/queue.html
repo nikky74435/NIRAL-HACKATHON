@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Queue Management - MediSlot{% endblock %}
+{% block content %}
+<div class="dashboard-layout">
+  <div class="sidebar">
+    <div class="sidebar-nav">
+      <div class="sidebar-section-title">Hospital Admin</div>
+      <a href="/admin/dashboard"><span class="icon">📊</span> Dashboard</a>
+      <a href="/admin/appointments"><span class="icon">📅</span> Appointments</a>
+      <a href="/admin/queue" class="active"><span class="icon">🎫</span> Queue</a>
+      <a href="#" data-action="logout"><span class="icon">🚪</span> Logout</a>
+    </div>
+  </div>
+  <div class="dashboard-content">
+    <h2 class="mb-6">Today's Queue Management</h2>
+    <div id="queue-content"><div class="text-center py-8"><div class="spinner spinner-lg"></div></div></div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const authRes = await API.get('/api/auth/me');
+  if (!authRes?.data?.authenticated) { window.location.href = '/login'; return; }
+  loadQueue();
+});
+
+async function loadQueue() {
+  const res = await API.get('/api/hospital-admin/queue');
+  const container = document.getElementById('queue-content');
+  if (!res || !res.ok) { container.innerHTML = '<p class="text-muted">Error loading queue</p>'; return; }
+
+  if (!res.data.queue.length) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">🎫</div><h3>No patients in queue today</h3></div>'; return;
+  }
+
+  const statColors = { waiting:'badge-yellow', called:'badge-orange', in_consultation:'badge-primary', completed:'badge-green', skipped:'badge-gray' };
+
+  container.innerHTML = `<div class="table-wrap"><table>
+    <thead><tr><th>Token #</th><th>Patient</th><th>Doctor</th><th>Appointment Time</th><th>Status</th><th>Update</th></tr></thead>
+    <tbody>
+      ${res.data.queue.map(t => `<tr>
+        <td><div class="token-number" style="font-size:1.5rem;font-weight:900;color:var(--primary);">#${t.token_number}</div></td>
+        <td>${escapeHtml(t.patient_name||'—')}</td>
+        <td>${escapeHtml(t.doctor_name||'—')}</td>
+        <td>${t.checked_in_at ? Format.relativeTime(t.checked_in_at) : '—'}</td>
+        <td><span class="badge ${statColors[t.status]||'badge-gray'}">${escapeHtml(t.status.replace('_',' '))}</span></td>
+        <td>
+          <select class="form-control" style="width:auto;font-size:0.8rem;" onchange="updateQueueStatus(${t.id},this.value)">
+            <option value="waiting" ${t.status==='waiting'?'selected':''}>Waiting</option>
+            <option value="called" ${t.status==='called'?'selected':''}>Called</option>
+            <option value="in_consultation" ${t.status==='in_consultation'?'selected':''}>In Consultation</option>
+            <option value="completed" ${t.status==='completed'?'selected':''}>Completed</option>
+            <option value="skipped" ${t.status==='skipped'?'selected':''}>Skipped</option>
+          </select>
+        </td>
+      </tr>`).join('')}
+    </tbody>
+  </table></div>`;
+}
+
+async function updateQueueStatus(id, status) {
+  const res = await API.put(`/api/hospital-admin/queue/${id}/status`, { status });
+  if (res && res.ok) Toast.success('Queue updated');
+  else Toast.error('Error', res?.data?.error);
+}
+</script>
+{% endblock %}

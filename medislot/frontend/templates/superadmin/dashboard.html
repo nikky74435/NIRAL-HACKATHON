@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Super Admin Dashboard - MediSlot{% endblock %}
+{% block content %}
+<div class="dashboard-layout">
+  <div class="sidebar">
+    <div class="sidebar-nav">
+      <div class="sidebar-section-title">Super Admin</div>
+      <a href="/superadmin/dashboard" class="active"><span class="icon">📊</span> Overview</a>
+      <div class="sidebar-section-title" style="margin-top:0.5rem;">Management</div>
+      <a href="#" onclick="showSection('hospitals')"><span class="icon">🏥</span> Hospitals</a>
+      <a href="#" onclick="showSection('doctors')"><span class="icon">👨‍⚕️</span> Doctors</a>
+      <a href="#" onclick="showSection('users')"><span class="icon">👥</span> Users</a>
+      <a href="#" onclick="showSection('reviews')"><span class="icon">⭐</span> Reviews</a>
+      <div class="sidebar-section-title" style="margin-top:0.5rem;">Account</div>
+      <a href="#" data-action="logout"><span class="icon">🚪</span> Logout</a>
+    </div>
+  </div>
+  <div class="dashboard-content">
+    <h2 class="mb-6">Platform Overview</h2>
+    <div id="overview-content">
+      <div class="text-center py-8"><div class="spinner spinner-lg"></div></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const authRes = await API.get('/api/auth/me');
+  if (!authRes || !authRes.data.authenticated || authRes.data.user.role !== 'super_admin') {
+    window.location.href = '/login'; return;
+  }
+  loadOverview();
+});
+
+async function loadOverview() {
+  const res = await API.get('/api/superadmin/overview');
+  if (!res || !res.ok) return;
+  const s = res.data.stats;
+  const weekly = res.data.weekly_appointments;
+
+  document.getElementById('overview-content').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem;">
+      <div class="stat-card"><div class="stat-value">${s.total_patients}</div><div class="stat-label">Total Patients</div></div>
+      <div class="stat-card"><div class="stat-value">${s.total_hospitals}</div><div class="stat-label">Hospitals</div></div>
+      <div class="stat-card"><div class="stat-value">${s.total_doctors}</div><div class="stat-label">Doctors</div></div>
+      <div class="stat-card"><div class="stat-value">${s.total_departments}</div><div class="stat-label">Departments</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem;">
+      <div class="stat-card"><div class="stat-value">${s.total_appointments}</div><div class="stat-label">Total Bookings</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--green);">${s.today_appointments}</div><div class="stat-label">Today</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--primary);">${s.completed_appointments}</div><div class="stat-label">Completed</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--teal);">₹${s.total_revenue?.toLocaleString('en-IN') || 0}</div><div class="stat-label">Revenue</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header">Last 7 Days Appointments</div>
+      <div class="card-body">
+        <div style="display:flex;align-items:flex-end;gap:0.5rem;height:120px;">
+          ${weekly.map(d => {
+            const max = Math.max(...weekly.map(w => w.count), 1);
+            const h = Math.max((d.count / max) * 100, 4);
+            return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:0.25rem;">
+              <div class="text-xs font-bold">${d.count}</div>
+              <div style="width:100%;height:${h}px;background:var(--primary);border-radius:4px 4px 0 0;min-height:4px;"></div>
+              <div class="text-xs text-muted">${new Date(d.date).toLocaleDateString('en',{weekday:'short'})}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function showSection(section) {
+  const content = document.getElementById('overview-content');
+  content.innerHTML = '<div class="text-center py-8"><div class="spinner spinner-lg"></div></div>';
+
+  const res = await API.get(`/api/superadmin/${section}`);
+  if (!res || !res.ok) return;
+
+  const items = res.data[section] || res.data.users || res.data.reviews || [];
+  const total = res.data.total;
+
+  let html = `<h3 class="mb-4">${section.charAt(0).toUpperCase() + section.slice(1)} (${total})</h3>`;
+  html += '<div class="table-wrap"><table><thead><tr>';
+
+  if (section === 'hospitals') {
+    html += '<th>Name</th><th>City</th><th>Rating</th><th>Verified</th><th>Active</th><th>Actions</th></tr></thead><tbody>';
+    html += items.map(h => `<tr>
+      <td>${escapeHtml(h.name)}${h.is_demo?' <span class="demo-badge">DEMO</span>':''}</td>
+      <td>${escapeHtml(h.city)}</td>
+      <td>⭐ ${h.overall_rating?.toFixed(1)||'—'}</td>
+      <td>${h.is_verified?'<span class="badge badge-green">✓</span>':'<span class="badge badge-gray">—</span>'}</td>
+      <td>${h.is_active?'<span class="badge badge-green">Active</span>':'<span class="badge badge-red">Inactive</span>'}</td>
+      <td class="flex gap-2">
+        ${!h.is_verified?`<button class="btn btn-teal btn-sm" onclick="verifyHospital(${h.id})">Verify</button>`:''}
+        <button class="btn btn-ghost btn-sm" onclick="toggleHospital(${h.id})">${h.is_active?'Deactivate':'Activate'}</button>
+      </td>
+    </tr>`).join('');
+  } else if (section === 'doctors') {
+    html += '<th>Name</th><th>Speciality</th><th>Rating</th><th>Verified</th><th>Actions</th></tr></thead><tbody>';
+    html += items.map(d => `<tr>
+      <td>${escapeHtml(d.full_name)}</td>
+      <td>${escapeHtml(d.speciality)}</td>
+      <td>⭐ ${d.overall_rating?.toFixed(1)||'—'}</td>
+      <td>${d.is_verified?'<span class="badge badge-green">✓</span>':'<span class="badge badge-gray">—</span>'}</td>
+      <td>${!d.is_verified?`<button class="btn btn-teal btn-sm" onclick="verifyDoctor(${d.id})">Verify</button>`:''}</td>
+    </tr>`).join('');
+  } else if (section === 'users') {
+    html += '<th>Name</th><th>Email</th><th>Role</th><th>Active</th><th>Actions</th></tr></thead><tbody>';
+    html += items.map(u => `<tr>
+      <td>${escapeHtml(u.first_name)} ${escapeHtml(u.last_name)}</td>
+      <td>${escapeHtml(u.email)}</td>
+      <td><span class="badge badge-primary">${escapeHtml(u.role)}</span></td>
+      <td>${u.is_active?'<span class="badge badge-green">Active</span>':'<span class="badge badge-red">Inactive</span>'}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="toggleUser(${u.id})">${u.is_active?'Deactivate':'Activate'}</button></td>
+    </tr>`).join('');
+  }
+
+  html += '</tbody></table></div>';
+  content.innerHTML = html;
+}
+
+async function verifyHospital(id) {
+  const res = await API.post(`/api/superadmin/hospitals/${id}/verify`);
+  if (res && res.ok) { Toast.success('Hospital verified'); showSection('hospitals'); }
+}
+async function toggleHospital(id) {
+  const res = await API.post(`/api/superadmin/hospitals/${id}/toggle`);
+  if (res && res.ok) { Toast.success('Updated'); showSection('hospitals'); }
+}
+async function verifyDoctor(id) {
+  const res = await API.post(`/api/superadmin/doctors/${id}/verify`);
+  if (res && res.ok) { Toast.success('Doctor verified'); showSection('doctors'); }
+}
+async function toggleUser(id) {
+  const res = await API.post(`/api/superadmin/users/${id}/toggle`);
+  if (res && res.ok) { Toast.success('Updated'); showSection('users'); }
+}
+</script>
+{% endblock %}

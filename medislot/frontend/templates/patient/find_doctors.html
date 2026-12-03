@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Find Doctors - MediSlot{% endblock %}
+{% block content %}
+<div style="background:var(--navy);padding:2.5rem 0;">
+  <div class="container">
+    <h2 style="color:white;margin-bottom:1rem;">Find Doctors</h2>
+    <div class="search-bar" style="max-width:700px;">
+      <span style="padding:0 0.75rem;font-size:1.1rem;">🔍</span>
+      <input type="text" id="doc-search" placeholder="Doctor name or speciality..." style="flex:1;padding:0.875rem 0.5rem;background:transparent;">
+      <div class="search-divider"></div>
+      <select id="city-filter" style="padding:0.875rem;border:none;outline:none;background:transparent;min-width:130px;">
+        <option value="">All Cities</option>
+        <option>Chennai</option><option>Delhi</option><option>Bangalore</option>
+        <option>Mumbai</option><option>Hyderabad</option>
+      </select>
+      <button class="btn btn-primary" style="border-radius:0 var(--radius) var(--radius) 0;" onclick="searchDoctors()">Search</button>
+    </div>
+  </div>
+</div>
+<div class="container" style="padding:2rem 1.5rem;">
+  <div style="display:grid;grid-template-columns:240px 1fr;gap:2rem;align-items:start;">
+    <div class="filter-panel">
+      <div class="filter-section">
+        <div class="filter-title">Speciality</div>
+        <div id="spec-filters"></div>
+      </div>
+      <div class="filter-section">
+        <div class="filter-title">Experience</div>
+        <label class="filter-option"><input type="radio" name="exp" value=""> Any</label>
+        <label class="filter-option"><input type="radio" name="exp" value="5"> 5+ years</label>
+        <label class="filter-option"><input type="radio" name="exp" value="10"> 10+ years</label>
+        <label class="filter-option"><input type="radio" name="exp" value="15"> 15+ years</label>
+      </div>
+      <div class="filter-section">
+        <div class="filter-title">Rating</div>
+        <label class="filter-option"><input type="radio" name="rating" value=""> Any</label>
+        <label class="filter-option"><input type="radio" name="rating" value="4"> 4+ ⭐</label>
+        <label class="filter-option"><input type="radio" name="rating" value="4.5"> 4.5+ ⭐</label>
+      </div>
+      <div class="filter-section">
+        <div class="filter-title">Consultation Fee</div>
+        <label class="filter-option"><input type="radio" name="fee" value=""> Any</label>
+        <label class="filter-option"><input type="radio" name="fee" value="500"> Under ₹500</label>
+        <label class="filter-option"><input type="radio" name="fee" value="1000"> Under ₹1000</label>
+        <label class="filter-option"><input type="radio" name="fee" value="2000"> Under ₹2000</label>
+      </div>
+      <button class="btn btn-outline w-full btn-sm" onclick="clearFilters()">Clear Filters</button>
+    </div>
+    <div>
+      <div class="flex items-center justify-between mb-4">
+        <div id="result-count" class="text-muted text-sm">Loading...</div>
+        <select class="form-control" style="width:auto;" id="sort-select" onchange="searchDoctors()">
+          <option value="rating">Best Rated</option>
+          <option value="experience">Most Experienced</option>
+          <option value="fee_low">Fee: Low to High</option>
+          <option value="fee_high">Fee: High to Low</option>
+        </select>
+      </div>
+      <div id="doctors-results" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.5rem;"></div>
+      <div id="pagination"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+async function loadSpecialities() {
+  const res = await API.get('/api/departments/specialities');
+  if (res && res.ok) {
+    const container = document.getElementById('spec-filters');
+    res.data.specialities.forEach(s => {
+      container.innerHTML += `<label class="filter-option"><input type="radio" name="spec" value="${escapeHtml(s.slug)}"> ${escapeHtml(s.name)}</label>`;
+    });
+  }
+}
+
+async function searchDoctors(page=1) {
+  const q = document.getElementById('doc-search').value.trim();
+  const city = document.getElementById('city-filter').value;
+  const sort = document.getElementById('sort-select').value;
+  const spec = document.querySelector('input[name="spec"]:checked')?.value || '';
+  const exp = document.querySelector('input[name="exp"]:checked')?.value || '';
+  const rating = document.querySelector('input[name="rating"]:checked')?.value || '';
+  const fee = document.querySelector('input[name="fee"]:checked')?.value || '';
+
+  const params = new URLSearchParams({ page, per_page:12, sort_by:sort });
+  if (q) params.set('q', q);
+  if (city) params.set('city', city);
+  if (spec) params.set('speciality', spec);
+  if (exp) params.set('min_experience', exp);
+  if (rating) params.set('min_rating', rating);
+  if (fee) params.set('max_fee', fee);
+
+  const container = document.getElementById('doctors-results');
+  container.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:3rem;"><div class="spinner"></div></div>';
+
+  const res = await API.get(`/api/doctors/?${params}`);
+  if (!res || !res.ok) return;
+
+  document.getElementById('result-count').textContent = `${res.data.total} doctor${res.data.total!==1?'s':''} found`;
+
+  if (!res.data.doctors.length) {
+    container.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><div class="icon">👨‍⚕️</div><h3>No doctors found</h3><p>Try different filters</p></div>';
+    return;
+  }
+  container.innerHTML = res.data.doctors.map(d => doctorCard(d)).join('');
+  renderPagination('pagination', res.data.page, res.data.pages, searchDoctors);
+}
+
+function clearFilters() {
+  document.getElementById('doc-search').value = '';
+  document.querySelectorAll('input[name="spec"], input[name="exp"], input[name="rating"], input[name="fee"]').forEach(r => r.checked = false);
+  searchDoctors();
+}
+
+document.getElementById('doc-search').addEventListener('keydown', e => { if(e.key==='Enter') searchDoctors(); });
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('q')) document.getElementById('doc-search').value = params.get('q');
+  if (params.get('city')) document.getElementById('city-filter').value = params.get('city');
+  await loadSpecialities();
+  searchDoctors();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Hospital - MediSlot{% endblock %}
+{% block content %}
+<div id="page-loading" class="loading-overlay"><div class="spinner spinner-lg"></div></div>
+<div id="page-content" style="display:none;">
+  <div style="background:var(--navy);padding:2.5rem 0 0;color:white;">
+    <div class="container">
+      <div class="flex gap-4 items-center mb-4">
+        <div style="width:80px;height:80px;background:white;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:2.5rem;flex-shrink:0;">🏥</div>
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <h2 id="h-name" style="color:white;"></h2>
+            <span id="h-demo" style="display:none;" class="demo-badge">DEMO</span>
+            <span id="h-verified" style="display:none;" class="verified-badge">✓ Verified</span>
+          </div>
+          <p id="h-addr" style="color:rgba(255,255,255,0.7);"></p>
+          <div class="flex gap-4 mt-2">
+            <span id="h-rating" style="color:#FDE047;font-weight:700;"></span>
+            <span id="h-type" class="badge" style="background:rgba(255,255,255,0.15);color:white;"></span>
+          </div>
+        </div>
+      </div>
+      <!-- Tabs -->
+      <div style="display:flex;gap:0;border-bottom:1px solid rgba(255,255,255,0.2);">
+        <button class="tab-btn active" onclick="showTab('overview')">Overview</button>
+        <button class="tab-btn" onclick="showTab('doctors')">Doctors</button>
+        <button class="tab-btn" onclick="showTab('departments')">Departments</button>
+        <button class="tab-btn" onclick="showTab('reviews')">Reviews</button>
+      </div>
+    </div>
+  </div>
+  <div class="container section-sm">
+    <div id="tab-overview"></div>
+    <div id="tab-doctors" style="display:none;"></div>
+    <div id="tab-departments" style="display:none;"></div>
+    <div id="tab-reviews" style="display:none;"></div>
+  </div>
+</div>
+<style>
+.tab-btn{background:none;border:none;color:rgba(255,255,255,0.65);padding:0.75rem 1.25rem;cursor:pointer;font-weight:600;border-bottom:3px solid transparent;font-family:inherit;font-size:0.9rem;}
+.tab-btn.active,.tab-btn:hover{color:white;border-bottom-color:var(--primary);}
+</style>
+{% endblock %}
+{% block extra_js %}
+<script>
+let hospitalData = null;
+const slug = window.location.pathname.split('/hospital/')[1];
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const res = await API.get(`/api/hospitals/${slug}`);
+  document.getElementById('page-loading').style.display = 'none';
+  if (!res || !res.ok) { document.getElementById('page-content').innerHTML = '<div class="container section"><div class="empty-state"><div class="icon">🏥</div><h3>Hospital not found</h3></div></div>'; return; }
+
+  hospitalData = res.data;
+  document.getElementById('page-content').style.display = 'block';
+  document.getElementById('h-name').textContent = res.data.name;
+  document.getElementById('h-addr').textContent = `📍 ${res.data.address_line1}, ${res.data.city}, ${res.data.state} - ${res.data.pincode}`;
+  document.getElementById('h-rating').textContent = `⭐ ${res.data.overall_rating?.toFixed(1)} (${res.data.total_reviews} reviews)`;
+  document.getElementById('h-type').textContent = res.data.hospital_type?.replace('_',' ').toUpperCase();
+  if (res.data.is_demo) document.getElementById('h-demo').style.display = 'inline-flex';
+  if (res.data.is_verified) document.getElementById('h-verified').style.display = 'inline-flex';
+  document.title = `${res.data.name} - MediSlot`;
+
+  renderOverview();
+});
+
+function showTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  ['overview','doctors','departments','reviews'].forEach(t => {
+    document.getElementById(`tab-${t}`).style.display = t === tab ? 'block' : 'none';
+  });
+  if (tab === 'doctors') renderDoctors();
+  if (tab === 'departments') renderDepartments();
+  if (tab === 'reviews') renderReviews();
+}
+
+function renderOverview() {
+  const h = hospitalData;
+  document.getElementById('tab-overview').innerHTML = `
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:2rem;">
+      <div>
+        <div class="card mb-4"><div class="card-body">
+          <h3 class="mb-3">About</h3>
+          <p>${escapeHtml(h.description || 'No description available.')}</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.5rem;">
+            ${h.established_year ? `<div><div class="text-xs text-muted uppercase mb-1">Established</div><div class="font-semibold">${escapeHtml(h.established_year)}</div></div>` : ''}
+            ${h.bed_count ? `<div><div class="text-xs text-muted uppercase mb-1">Beds</div><div class="font-semibold">${escapeHtml(h.bed_count)}</div></div>` : ''}
+            ${h.phone ? `<div><div class="text-xs text-muted uppercase mb-1">Phone</div><div class="font-semibold">${escapeHtml(h.phone)}</div></div>` : ''}
+            ${h.emergency_phone ? `<div><div class="text-xs text-muted uppercase mb-1">Emergency</div><div class="font-semibold text-red-600">${escapeHtml(h.emergency_phone)}</div></div>` : ''}
+          </div>
+        </div></div>
+        ${h.facilities ? `<div class="card mb-4"><div class="card-body"><h3 class="mb-3">Facilities</h3><div style="display:flex;flex-wrap:wrap;gap:0.5rem;">${h.facilities.split(',').map(f=>`<span class="badge badge-primary">✓ ${escapeHtml(f.trim())}</span>`).join('')}</div></div></div>` : ''}
+        <div class="card"><div class="card-body"><h3 class="mb-3">Featured Doctors</h3>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem;">
+            ${(h.featured_doctors||[]).slice(0,4).map(d=>doctorCard(d)).join('') || '<p class="text-muted">No doctors listed.</p>'}
+          </div>
+        </div></div>
+      </div>
+      <div>
+        <div class="card mb-4"><div class="card-body">
+          <h4 class="mb-3">Working Hours</h4>
+          <div class="text-sm">${h.working_hours_start === '00:00' && h.working_hours_end === '23:59' ? '🕐 Open 24/7' : `${Format.time(h.working_hours_start)} - ${Format.time(h.working_hours_end)}`}</div>
+          <div class="text-xs text-muted mt-1">${escapeHtml(h.working_days?.replace(/,/g,' · '))}</div>
+        </div></div>
+        <div class="card mb-4"><div class="card-body">
+          <h4 class="mb-3">Departments</h4>
+          <div style="display:flex;flex-direction:column;gap:0.5rem;">
+            ${(h.departments||[]).map(d=>`<div class="flex items-center gap-2 text-sm"><span>${escapeHtml(d.icon||'🏥')}</span><span>${escapeHtml(d.name)}</span>${d.doctor_count?`<span class="text-xs text-muted ml-auto">${escapeHtml(d.doctor_count)} doctors</span>`:''}</div>`).join('') || '<p class="text-muted text-sm">No departments listed.</p>'}
+          </div>
+        </div></div>
+        <a href="/book?hospital_id=${Number(h.id)}" class="btn btn-primary w-full">Book Appointment Here</a>
+      </div>
+    </div>
+  `;
+}
+
+async function renderDoctors() {
+  const container = document.getElementById('tab-doctors');
+  container.innerHTML = '<div class="text-center py-6"><div class="spinner"></div></div>';
+  const res = await API.get(`/api/hospitals/${slug}/doctors`);
+  if (!res || !res.ok) return;
+  if (!res.data.doctors.length) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">👨‍⚕️</div><p>No doctors listed</p></div>';
+    return;
+  }
+  container.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.5rem;">${res.data.doctors.map(d=>doctorCard(d)).join('')}</div>`;
+}
+
+function renderDepartments() {
+  const container = document.getElementById('tab-departments');
+  if (!hospitalData.departments || !hospitalData.departments.length) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">🏥</div><p>No departments listed</p></div>';
+    return;
+  }
+  container.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem;">
+    ${hospitalData.departments.map(d=>`<div class="card card-hover card-body" onclick="window.location='/find-doctors?speciality=${encodeURIComponent(d.slug)}&hospital_id=${Number(hospitalData.id)}'">
+      <div class="text-2xl mb-2">${escapeHtml(d.icon||'🏥')}</div>
+      <div class="font-semibold">${escapeHtml(d.name)}</div>
+      <div class="text-sm text-muted mt-1">${escapeHtml(d.description||'')}</div>
+      ${d.doctor_count ? `<div class="text-xs text-primary mt-2">${d.doctor_count} doctor${d.doctor_count!==1?'s':''}</div>` : ''}
+    </div>`).join('')}
+  </div>`;
+}
+
+function renderReviews() {
+  const container = document.getElementById('tab-reviews');
+  if (!hospitalData.reviews || !hospitalData.reviews.length) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">⭐</div><p>No reviews yet</p></div>';
+    return;
+  }
+  container.innerHTML = hospitalData.reviews.map(r=>`
+    <div class="card mb-3 card-body">
+      <div class="flex items-center gap-3 mb-2">
+        <div style="width:40px;height:40px;border-radius:50%;background:var(--primary-light);display:flex;align-items:center;justify-content:center;">👤</div>
+        <div>
+          <div class="font-semibold text-sm">${escapeHtml(r.patient_name)}</div>
+          <div class="text-xs text-muted">${Format.date(r.created_at)}</div>
+        </div>
+        <div class="ml-auto stars">${'★'.repeat(r.hospital_rating||0)}${'☆'.repeat(5-(r.hospital_rating||0))}</div>
+      </div>
+      <p class="text-sm">${escapeHtml(r.comment||'')}</p>
+    </div>
+  `).join('');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Doctor Appointments - MediSlot{% endblock %}
+{% block content %}
+<div class="dashboard-layout">
+  <div class="sidebar">
+    <div class="sidebar-nav">
+      <div class="sidebar-section-title">Doctor Portal</div>
+      <a href="/doctor/dashboard"><span class="icon">📊</span> Dashboard</a>
+      <a href="/doctor/appointments" class="active"><span class="icon">📅</span> Appointments</a>
+      <a href="/doctor/schedule"><span class="icon">🗓️</span> My Schedule</a>
+      <a href="#" data-action="logout"><span class="icon">🚪</span> Logout</a>
+    </div>
+  </div>
+  <div class="dashboard-content">
+    <div class="flex items-center justify-between mb-6">
+      <h2>My Appointments</h2>
+      <div class="flex gap-2">
+        <button class="btn btn-primary btn-sm active" id="btn-upcoming" onclick="loadUpcoming()">Upcoming</button>
+        <button class="btn btn-ghost btn-sm" id="btn-today" onclick="loadToday()">Today</button>
+      </div>
+    </div>
+    <div id="appts-container"><div class="text-center py-8"><div class="spinner spinner-lg"></div></div></div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const authRes = await API.get('/api/auth/me');
+  if (!authRes?.data?.authenticated || authRes.data.user.role !== 'doctor') { window.location.href = '/login'; return; }
+  loadUpcoming();
+});
+
+async function loadUpcoming() {
+  document.getElementById('btn-upcoming').className = 'btn btn-primary btn-sm';
+  document.getElementById('btn-today').className = 'btn btn-ghost btn-sm';
+  const res = await API.get('/api/doctor/appointments/upcoming');
+  renderAppts(res);
+}
+
+async function loadToday() {
+  document.getElementById('btn-today').className = 'btn btn-primary btn-sm';
+  document.getElementById('btn-upcoming').className = 'btn btn-ghost btn-sm';
+  const res = await API.get('/api/doctor/appointments/today');
+  renderAppts(res, true);
+}
+
+function renderAppts(res, isToday=false) {
+  const container = document.getElementById('appts-container');
+  if (!res || !res.ok) { container.innerHTML = '<p class="text-muted">Error loading</p>'; return; }
+  const appts = res.data.appointments;
+  if (!appts.length) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">📅</div><p>No appointments</p></div>'; return;
+  }
+  container.innerHTML = appts.map(a => `
+    <div class="card mb-3 card-body">
+      <div class="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <div class="font-semibold">${escapeHtml(a.patient_name)} · Age ${escapeHtml(a.patient_age||'—')}</div>
+          <div class="text-sm text-muted">${escapeHtml(a.patient_mobile)}</div>
+          <div class="text-sm text-primary mt-1">${Format.date(a.slot_date)} · ${Format.time(a.start_time)}</div>
+          ${a.reason_for_visit ? `<div class="text-xs text-muted mt-1 max-w-xs">${escapeHtml(a.reason_for_visit)}</div>` : ''}
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          ${Format.statusBadge(a.status)}
+          ${a.queue_token ? `<span class="badge badge-teal">Token #${a.queue_token.token_number}</span>` : ''}
+          ${a.status === 'confirmed' ? `<button class="btn btn-primary btn-sm" onclick="updateStatus('${encodeURIComponent(a.appointment_id)}','in_progress')">Start</button>` : ''}
+          ${a.status === 'in_progress' ? `<button class="btn btn-success btn-sm" onclick="updateStatus('${encodeURIComponent(a.appointment_id)}','completed')">Complete</button>` : ''}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function updateStatus(id, status) {
+  const res = await API.put(`/api/doctor/appointments/${id}/status`, { status });
+  if (res && res.ok) { Toast.success('Status updated'); loadToday(); }
+  else Toast.error('Error', res?.data?.error);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% block title %}MediSlot - Book Hospital Appointments Online{% endblock %}
+
+{% block content %}
+
+<!-- Hero Section -->
+<section class="hero">
+  <div class="container hero-content">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center;">
+      <div>
+        <div style="display:inline-flex;align-items:center;gap:0.5rem;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);padding:0.4rem 1rem;border-radius:999px;font-size:0.8rem;margin-bottom:1.5rem;color:rgba(255,255,255,0.9);">
+          🏥 India's Smartest Hospital Booking Platform
+        </div>
+        <h1>Your Health, <span>Your Time,</span><br>Your Appointment.</h1>
+        <p>Skip the queue. Book appointments with top doctors across 5000+ hospitals. Real-time slot availability, instant confirmation.</p>
+
+        <!-- Search Bar -->
+        <div class="search-bar" style="border-radius:1rem;overflow:hidden;margin-top:0.5rem;" id="hero-search">
+          <span style="padding:0 0.75rem;font-size:1.1rem;">🔍</span>
+          <input type="text" id="hero-search-input" placeholder="Search doctor, hospital or speciality..." style="flex:1;padding:1rem 0.5rem;background:transparent;color:var(--gray-800);">
+          <div class="search-divider"></div>
+          <select id="hero-city-select" style="padding:1rem;background:transparent;color:var(--gray-700);border:none;outline:none;min-width:140px;">
+            <option value="">All Cities</option>
+            <option>Chennai</option>
+            <option>Delhi</option>
+            <option>Bangalore</option>
+            <option>Mumbai</option>
+            <option>Hyderabad</option>
+            <option>Kolkata</option>
+            <option>Pune</option>
+          </select>
+          <button class="btn btn-primary" style="border-radius:0;padding:1rem 1.5rem;" onclick="heroSearch()">Search</button>
+        </div>
+
+        <div style="display:flex;gap:1rem;margin-top:1.5rem;flex-wrap:wrap;">
+          <span style="color:rgba(255,255,255,0.7);font-size:0.875rem;">Popular:</span>
+          <a href="/specialities/cardiology" class="badge" style="background:rgba(255,255,255,0.15);color:white;cursor:pointer;">❤️ Cardiology</a>
+          <a href="/specialities/dermatology" class="badge" style="background:rgba(255,255,255,0.15);color:white;cursor:pointer;">🧴 Dermatology</a>
+          <a href="/specialities/orthopaedics" class="badge" style="background:rgba(255,255,255,0.15);color:white;cursor:pointer;">🦴 Orthopaedics</a>
+          <a href="/specialities/neurology" class="badge" style="background:rgba(255,255,255,0.15);color:white;cursor:pointer;">🧠 Neurology</a>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:center;align-items:center;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;max-width:360px;width:100%;">
+          <div style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:1rem;padding:1.5rem;text-align:center;">
+            <div style="font-size:2rem;font-weight:900;color:#67E8F9;">5+</div>
+            <div style="font-size:0.8rem;color:rgba(255,255,255,0.7);margin-top:0.25rem;">Demo Hospitals</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:1rem;padding:1.5rem;text-align:center;">
+            <div style="font-size:2rem;font-weight:900;color:#67E8F9;">12+</div>
+            <div style="font-size:0.8rem;color:rgba(255,255,255,0.7);margin-top:0.25rem;">Demo Doctors</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:1rem;padding:1.5rem;text-align:center;">
+            <div style="font-size:2rem;font-weight:900;color:#A7F3D0;">18</div>
+            <div style="font-size:0.8rem;color:rgba(255,255,255,0.7);margin-top:0.25rem;">Specialities</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:1rem;padding:1.5rem;text-align:center;">
+            <div style="font-size:2rem;font-weight:900;color:#A7F3D0;">0s</div>
+            <div style="font-size:0.8rem;color:rgba(255,255,255,0.7);margin-top:0.25rem;">Wait Time</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section class="section" style="background:var(--gray-50);">
+  <div class="container">
+    <div class="text-center mb-8">
+      <h2 class="section-title">How MediSlot Works</h2>
+      <p class="section-subtitle" style="margin:0 auto;">Book your appointment in four simple steps</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2rem;position:relative;">
+      <div style="position:absolute;top:3rem;left:12.5%;right:12.5%;height:2px;background:linear-gradient(to right,var(--primary),var(--teal));z-index:0;"></div>
+      <div class="text-center" style="position:relative;z-index:1;">
+        <div style="width:64px;height:64px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin:0 auto 1rem;box-shadow:0 0 0 6px var(--primary-light);">🔍</div>
+        <h4>Find Doctor</h4>
+        <p class="text-sm text-muted mt-2">Search by name, speciality, hospital or location</p>
+      </div>
+      <div class="text-center" style="position:relative;z-index:1;">
+        <div style="width:64px;height:64px;background:linear-gradient(135deg,var(--teal),#0F766E);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin:0 auto 1rem;box-shadow:0 0 0 6px var(--teal-light);">📅</div>
+        <h4>Pick Date & Slot</h4>
+        <p class="text-sm text-muted mt-2">View real-time available slots and select your time</p>
+      </div>
+      <div class="text-center" style="position:relative;z-index:1;">
+        <div style="width:64px;height:64px;background:linear-gradient(135deg,#8B5CF6,#7C3AED);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin:0 auto 1rem;box-shadow:0 0 0 6px #EDE9FE;">📋</div>
+        <h4>Enter Details</h4>
+        <p class="text-sm text-muted mt-2">Fill patient information and reason for visit</p>
+      </div>
+      <div class="text-center" style="position:relative;z-index:1;">
+        <div style="width:64px;height:64px;background:linear-gradient(135deg,var(--green),#16A34A);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin:0 auto 1rem;box-shadow:0 0 0 6px #DCFCE7;">✅</div>
+        <h4>Get Confirmed</h4>
+        <p class="text-sm text-muted mt-2">Instant confirmation with digital token number</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Featured Specialities -->
+<section class="section">
+  <div class="container">
+    <div class="flex items-center justify-between section-header">
+      <div>
+        <h2 class="section-title">Medical Specialities</h2>
+        <p class="text-muted">Find specialists for every health concern</p>
+      </div>
+      <a href="/specialities" class="view-all">View All →</a>
+    </div>
+    <div id="specialities-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:1rem;">
+      <div style="display:flex;justify-content:center;padding:3rem;"><div class="spinner"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Featured Hospitals -->
+<section class="section" style="background:var(--gray-50);">
+  <div class="container">
+    <div class="flex items-center justify-between section-header">
+      <div>
+        <h2 class="section-title">Featured Hospitals</h2>
+        <p class="text-muted">Top-rated hospitals with real-time booking</p>
+      </div>
+      <a href="/find-hospitals" class="view-all">View All →</a>
+    </div>
+    <div id="hospitals-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.5rem;">
+      <div style="display:flex;justify-content:center;padding:3rem;"><div class="spinner"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Top Doctors -->
+<section class="section">
+  <div class="container">
+    <div class="flex items-center justify-between section-header">
+      <div>
+        <h2 class="section-title">Top-Rated Doctors</h2>
+        <p class="text-muted">Experienced doctors accepting online appointments</p>
+      </div>
+      <a href="/find-doctors" class="view-all">View All →</a>
+    </div>
+    <div id="doctors-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.5rem;">
+      <div style="display:flex;justify-content:center;padding:3rem;"><div class="spinner"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Why MediSlot -->
+<section class="section" style="background:linear-gradient(135deg,#0F172A,#1E3A5F);color:white;">
+  <div class="container">
+    <div class="text-center mb-8">
+      <h2 style="color:white;font-size:2rem;">Why Choose MediSlot?</h2>
+      <p style="color:rgba(255,255,255,0.7);margin-top:0.5rem;">Everything you need for seamless healthcare</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2rem;">
+      <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);border-radius:1rem;padding:2rem;text-align:center;">
+        <div style="font-size:2.5rem;margin-bottom:1rem;">🕐</div>
+        <h4 style="color:white;margin-bottom:0.5rem;">Real-Time Availability</h4>
+        <p style="color:rgba(255,255,255,0.65);font-size:0.875rem;">No more phone calls. See live doctor schedules and book instantly.</p>
+      </div>
+      <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);border-radius:1rem;padding:2rem;text-align:center;">
+        <div style="font-size:2.5rem;margin-bottom:1rem;">🛡️</div>
+        <h4 style="color:white;margin-bottom:0.5rem;">No Double Booking</h4>
+        <p style="color:rgba(255,255,255,0.65);font-size:0.875rem;">Advanced slot locking prevents two patients from booking the same slot.</p>
+      </div>
+      <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);border-radius:1rem;padding:2rem;text-align:center;">
+        <div style="font-size:2.5rem;margin-bottom:1rem;">🎫</div>
+        <h4 style="color:white;margin-bottom:0.5rem;">Digital Token</h4>
+        <p style="color:rgba(255,255,255,0.65);font-size:0.875rem;">Get your queue number before reaching the hospital. Know your wait time.</p>
+      </div>
+      <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);border-radius:1rem;padding:2rem;text-align:center;">
+        <div style="font-size:2.5rem;margin-bottom:1rem;">👨‍👩‍👧</div>
+        <h4 style="color:white;margin-bottom:0.5rem;">Family Management</h4>
+        <p style="color:rgba(255,255,255,0.65);font-size:0.875rem;">Book appointments for all family members from one account.</p>
+      </div>
+      <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);border-radius:1rem;padding:2rem;text-align:center;">
+        <div style="font-size:2.5rem;margin-bottom:1rem;">💳</div>
+        <h4 style="color:white;margin-bottom:0.5rem;">Secure Payments</h4>
+        <p style="color:rgba(255,255,255,0.65);font-size:0.875rem;">Pay online via Razorpay or choose pay-at-hospital option.</p>
+      </div>
+      <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);border-radius:1rem;padding:2rem;text-align:center;">
+        <div style="font-size:2.5rem;margin-bottom:1rem;">📂</div>
+        <h4 style="color:white;margin-bottom:0.5rem;">Medical Records</h4>
+        <p style="color:rgba(255,255,255,0.65);font-size:0.875rem;">Store prescriptions, reports and history securely in one place.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Patient Testimonials -->
+<section class="section">
+  <div class="container">
+    <div class="text-center mb-8">
+      <h2 class="section-title">What Patients Say</h2>
+      <p class="text-muted">Real feedback from our demo users</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;">
+      <div class="card card-body">
+        <div class="stars mb-2">★★★★★</div>
+        <p class="mb-3" style="font-style:italic;">"Incredibly easy to use. Found a cardiologist and booked an appointment in under 2 minutes!"</p>
+        <div class="flex items-center gap-3">
+          <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--primary-light),var(--teal-light));display:flex;align-items:center;justify-content:center;font-size:1.25rem;">👤</div>
+          <div><div class="font-semibold text-sm">Rahul G.</div><div class="text-xs text-muted">Delhi</div></div>
+        </div>
+      </div>
+      <div class="card card-body">
+        <div class="stars mb-2">★★★★★</div>
+        <p class="mb-3" style="font-style:italic;">"The digital token system is brilliant. I knew exactly when to arrive — no waiting in long queues!"</p>
+        <div class="flex items-center gap-3">
+          <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#FEF3C7,#FED7AA);display:flex;align-items:center;justify-content:center;font-size:1.25rem;">👤</div>
+          <div><div class="font-semibold text-sm">Sneha S.</div><div class="text-xs text-muted">Mumbai</div></div>
+        </div>
+      </div>
+      <div class="card card-body">
+        <div class="stars mb-2">★★★★☆</div>
+        <p class="mb-3" style="font-style:italic;">"Booked appointments for my entire family from one account. The family management feature is a game-changer."</p>
+        <div class="flex items-center gap-3">
+          <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#DCFCE7,#A7F3D0);display:flex;align-items:center;justify-content:center;font-size:1.25rem;">👤</div>
+          <div><div class="font-semibold text-sm">Pradeep K.</div><div class="text-xs text-muted">Bangalore</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA Banner -->
+<section style="background:linear-gradient(135deg,var(--primary),var(--teal));padding:4rem 0;">
+  <div class="container text-center">
+    <h2 style="color:white;font-size:2rem;margin-bottom:1rem;">Ready to Skip the Queue?</h2>
+    <p style="color:rgba(255,255,255,0.8);margin-bottom:2rem;font-size:1.05rem;">Join thousands of patients booking smarter with MediSlot</p>
+    <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+      <a href="/register" class="btn btn-lg" style="background:white;color:var(--primary);">Get Started Free</a>
+      <a href="/find-doctors" class="btn btn-lg btn-outline-white">Find a Doctor</a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  // Load specialities
+  const specRes = await API.get('/api/departments/specialities');
+  if (specRes && specRes.ok) {
+    const grid = document.getElementById('specialities-grid');
+    const specs = specRes.data.specialities.slice(0, 12);
+    grid.innerHTML = specs.map(s => specialityCard(s)).join('');
+  }
+
+  // Load hospitals
+  const hospRes = await API.get('/api/hospitals/?per_page=6&sort_by=rating');
+  if (hospRes && hospRes.ok) {
+    const grid = document.getElementById('hospitals-grid');
+    if (hospRes.data.hospitals.length === 0) {
+      grid.innerHTML = '<div class="empty-state"><div class="icon">🏥</div><p>No hospitals yet.</p></div>';
+    } else {
+      grid.innerHTML = hospRes.data.hospitals.map(h => hospitalCard(h)).join('');
+    }
+  }
+
+  // Load doctors
+  const docRes = await API.get('/api/doctors/?per_page=6&sort_by=rating');
+  if (docRes && docRes.ok) {
+    const grid = document.getElementById('doctors-grid');
+    if (docRes.data.doctors.length === 0) {
+      grid.innerHTML = '<div class="empty-state"><div class="icon">👨‍⚕️</div><p>No doctors yet.</p></div>';
+    } else {
+      grid.innerHTML = docRes.data.doctors.map(d => doctorCard(d)).join('');
+    }
+  }
+});
+
+function heroSearch() {
+  const q = document.getElementById('hero-search-input').value.trim();
+  const city = document.getElementById('hero-city-select').value;
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (city) params.set('city', city);
+  window.location = `/find-doctors?${params.toString()}`;
+}
+
+document.getElementById('hero-search-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') heroSearch();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Speciality - MediSlot{% endblock %}
+{% block content %}
+<div id="page-loading" class="text-center" style="padding:4rem;"><div class="spinner spinner-lg"></div></div>
+<div id="page-content" style="display:none;">
+  <div style="background:var(--navy);padding:2.5rem 0;color:white;">
+    <div class="container">
+      <div class="flex items-center gap-3">
+        <span id="spec-icon" style="font-size:2.5rem;"></span>
+        <div>
+          <h2 id="spec-name" style="color:white;"></h2>
+          <p id="spec-desc" style="color:rgba(255,255,255,0.7);"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="container section">
+    <div class="mb-8">
+      <h3 class="mb-4">Hospitals with this Speciality</h3>
+      <div id="spec-hospitals" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.5rem;"></div>
+    </div>
+    <div>
+      <h3 class="mb-4">Doctors</h3>
+      <div id="spec-doctors" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.5rem;"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const slug = '{{ slug }}';
+  const res = await API.get(`/api/departments/specialities/${slug}`);
+  document.getElementById('page-loading').style.display = 'none';
+  if (!res || !res.ok) return;
+
+  const data = res.data;
+  document.getElementById('spec-icon').textContent = data.speciality.icon;
+  document.getElementById('spec-name').textContent = data.speciality.name;
+  document.getElementById('spec-desc').textContent = data.speciality.description;
+  document.title = `${data.speciality.name} - MediSlot`;
+
+  document.getElementById('spec-hospitals').innerHTML = data.hospitals.length
+    ? data.hospitals.map(h => hospitalCard(h)).join('')
+    : '<p class="text-muted">No hospitals found</p>';
+
+  document.getElementById('spec-doctors').innerHTML = data.doctors.length
+    ? data.doctors.map(d => doctorCard(d)).join('')
+    : '<p class="text-muted">No doctors found</p>';
+
+  document.getElementById('page-content').style.display = 'block';
+});
+</script>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Login - MediSlot{% endblock %}
+
+{% block content %}
+<div style="min-height:calc(100vh - 65px);display:flex;align-items:center;justify-content:center;background:var(--gray-50);padding:2rem 1rem;">
+  <div style="width:100%;max-width:440px;">
+    <div class="text-center mb-6">
+      <div style="font-size:2.5rem;margin-bottom:0.5rem;">🏥</div>
+      <h2 style="font-size:1.75rem;">Welcome back</h2>
+      <p class="text-muted mt-2">Sign in to your MediSlot account</p>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <div id="login-alert" class="alert alert-error" style="display:none;">
+          <span>❌</span>
+          <span id="login-error-msg"></span>
+        </div>
+
+        <form id="login-form" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label class="form-label">Email Address <span class="required">*</span></label>
+            <input type="email" id="login-email" name="email" class="form-control" placeholder="your@email.com" required autocomplete="email">
+          </div>
+          <div class="form-group">
+            <label class="form-label" style="display:flex;justify-content:space-between;">
+              Password <span class="required">*</span>
+              <a href="#" class="text-sm text-primary">Forgot password?</a>
+            </label>
+            <div style="position:relative;">
+              <input type="password" id="login-password" name="password" class="form-control" placeholder="Enter your password" required autocomplete="current-password">
+              <button type="button" onclick="togglePassword('login-password')" style="position:absolute;right:0.75rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--gray-400);">👁</button>
+            </div>
+          </div>
+          <div class="form-group" style="display:flex;align-items:center;gap:0.5rem;">
+            <input type="checkbox" id="remember-me" style="accent-color:var(--primary);">
+            <label for="remember-me" class="text-sm text-muted">Remember me for 30 days</label>
+          </div>
+          <button type="submit" id="login-btn" class="btn btn-primary w-full btn-lg">Sign In</button>
+        </form>
+
+        <div class="divider" style="text-align:center;position:relative;overflow:visible;">
+          <span style="background:white;padding:0 0.75rem;position:relative;z-index:1;color:var(--gray-400);font-size:0.875rem;">or sign in as</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+          <button class="btn btn-outline btn-sm" onclick="demoLogin('dr.rajesh.sharma@demo.com','Doctor@123')">👨‍⚕️ Demo Doctor</button>
+          <button class="btn btn-outline btn-sm" onclick="demoLogin('admin.hospital1@medislot.demo','HAdmin@123')">🏥 Hospital Admin</button>
+          <button class="btn btn-outline btn-sm" onclick="demoLogin('patient1@medislot.demo','Patient@123')">👤 Demo Patient</button>
+          <button class="btn btn-outline btn-sm" onclick="demoLogin('superadmin@medislot.demo','Admin@123')">🔑 Super Admin</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="text-center mt-4 text-muted">
+      Don't have an account?
+      <a href="/register" class="text-primary font-semibold">Create one free →</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function handleLogin(e) {
+  e.preventDefault();
+  const btn = document.getElementById('login-btn');
+  const alertEl = document.getElementById('login-alert');
+  const errorMsg = document.getElementById('login-error-msg');
+
+  btn.classList.add('btn-loading');
+  btn.disabled = true;
+  alertEl.style.display = 'none';
+
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const remember = document.getElementById('remember-me').checked;
+
+  const res = await API.post('/api/auth/login', { email, password, remember });
+
+  btn.classList.remove('btn-loading');
+  btn.disabled = false;
+
+  if (res && res.ok) {
+    Toast.success('Welcome back!', `Signed in as ${res.data.user.first_name}`);
+    setTimeout(() => {
+      const nextUrl = new URLSearchParams(window.location.search).get('next');
+      window.location.href = nextUrl || res.data.redirect || '/';
+    }, 500);
+  } else {
+    alertEl.style.display = 'flex';
+    errorMsg.textContent = res?.data?.error || 'Login failed. Please try again.';
+  }
+}
+
+async function demoLogin(email, password) {
+  document.getElementById('login-email').value = email;
+  document.getElementById('login-password').value = password;
+  await handleLogin(new Event('submit'));
+}
+
+function togglePassword(id) {
+  const inp = document.getElementById(id);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+</script>
+{% endblock %}

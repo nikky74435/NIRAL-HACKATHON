@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}My Schedule - MediSlot{% endblock %}
+{% block content %}
+<div class="dashboard-layout">
+  <div class="sidebar">
+    <div class="sidebar-nav">
+      <div class="sidebar-section-title">Doctor Portal</div>
+      <a href="/doctor/dashboard"><span class="icon">📊</span> Dashboard</a>
+      <a href="/doctor/appointments"><span class="icon">📅</span> Appointments</a>
+      <a href="/doctor/schedule" class="active"><span class="icon">🗓️</span> My Schedule</a>
+      <a href="#" data-action="logout"><span class="icon">🚪</span> Logout</a>
+    </div>
+  </div>
+  <div class="dashboard-content">
+    <h2 class="mb-6">My Schedule</h2>
+    <div id="sched-content"><div class="text-center py-8"><div class="spinner spinner-lg"></div></div></div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const authRes = await API.get('/api/auth/me');
+  if (!authRes?.data?.authenticated || authRes.data.user.role !== 'doctor') { window.location.href = '/login'; return; }
+  const res = await API.get('/api/doctor/schedule');
+  if (!res || !res.ok) return;
+
+  const { schedules, breaks, leaves } = res.data;
+  const container = document.getElementById('sched-content');
+
+  container.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+      <div>
+        <div class="card mb-4">
+          <div class="card-header">Weekly Schedule</div>
+          <div class="card-body">
+            ${!schedules.length ? '<p class="text-muted">No schedule configured</p>' :
+              schedules.map(s => `<div class="flex justify-between items-center py-2 border-b border-gray-100">
+                <span class="font-semibold text-sm">${days[s.day_of_week]}</span>
+                <span class="text-sm">${Format.time(s.start_time)} – ${Format.time(s.end_time)}</span>
+                <span class="badge badge-primary">${escapeHtml(s.slot_duration_minutes)}min slots</span>
+              </div>`).join('')
+            }
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">Breaks</div>
+          <div class="card-body">
+            ${!breaks.length ? '<p class="text-muted">No breaks configured</p>' :
+              breaks.map(b => `<div class="flex justify-between py-2 border-b border-gray-100 text-sm">
+                <span>${b.day_of_week !== null ? days[b.day_of_week] : 'Every Day'}</span>
+                <span>${Format.time(b.start_time)} – ${Format.time(b.end_time)}</span>
+                <span class="text-muted">${escapeHtml(b.reason||'')}</span>
+              </div>`).join('')
+            }
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-header flex justify-between items-center">
+            Leaves
+            <button class="btn btn-primary btn-sm" onclick="document.getElementById('add-leave-modal').style.display='flex'">+ Add Leave</button>
+          </div>
+          <div class="card-body">
+            ${!leaves.length ? '<p class="text-muted">No leaves scheduled</p>' :
+              leaves.map(l => `<div class="flex justify-between py-2 border-b border-gray-100 text-sm">
+                <span class="font-semibold">${Format.date(l.start_date)} – ${Format.date(l.end_date)}</span>
+                <span class="text-muted">${l.reason||''}</span>
+              </div>`).join('')
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+});
+</script>
+{% endblock %}

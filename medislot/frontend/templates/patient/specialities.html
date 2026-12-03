@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Medical Specialities - MediSlot{% endblock %}
+{% block content %}
+<div style="background:var(--navy);padding:2.5rem 0;">
+  <div class="container text-center">
+    <h2 style="color:white;">Medical Specialities</h2>
+    <p style="color:rgba(255,255,255,0.7);margin-top:0.5rem;">Find the right specialist for every health need</p>
+  </div>
+</div>
+<div class="container section">
+  <div id="spec-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1.25rem;">
+    <div class="text-center py-8" style="grid-column:1/-1;"><div class="spinner"></div></div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const res = await API.get('/api/departments/specialities');
+  if (res && res.ok) {
+    document.getElementById('spec-grid').innerHTML = res.data.specialities.map(s => specialityCard(s)).join('');
+  }
+});
+</script>
+{% endblock %}

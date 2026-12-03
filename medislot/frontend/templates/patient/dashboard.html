@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Patient Dashboard - MediSlot{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+  <div class="sidebar">
+    <div class="sidebar-nav">
+      <div class="sidebar-section-title">Patient Portal</div>
+      <a href="/patient/dashboard" class="active"><span class="icon">📊</span> Dashboard</a>
+      <a href="/patient/appointments"><span class="icon">📅</span> My Appointments</a>
+      <a href="/patient/profile"><span class="icon">👤</span> Profile</a>
+      <div class="sidebar-section-title" style="margin-top:0.5rem;">Quick Actions</div>
+      <a href="/find-doctors"><span class="icon">🔍</span> Find Doctors</a>
+      <a href="/find-hospitals"><span class="icon">🏥</span> Find Hospitals</a>
+      <a href="/specialities"><span class="icon">🩺</span> Specialities</a>
+      <div class="sidebar-section-title" style="margin-top:0.5rem;">Account</div>
+      <a href="#" data-action="logout"><span class="icon">🚪</span> Logout</a>
+    </div>
+  </div>
+  <div class="dashboard-content">
+    <div id="dashboard-loading" class="text-center py-8"><div class="spinner spinner-lg"></div></div>
+    <div id="dashboard-content" style="display:none;">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h2 id="welcome-msg">Welcome back!</h2>
+          <p class="text-muted">Here's an overview of your appointments</p>
+        </div>
+        <a href="/book" class="btn btn-primary">+ Book Appointment</a>
+      </div>
+
+      <!-- Stats -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem;" id="stats-grid"></div>
+
+      <!-- Upcoming Appointments -->
+      <div class="card mb-6">
+        <div class="card-header flex justify-between items-center">
+          Upcoming Appointments
+          <a href="/patient/appointments?status=confirmed" class="view-all">View All →</a>
+        </div>
+        <div id="upcoming-list">
+          <div class="text-center py-6"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+      <!-- Notifications -->
+      <div class="card">
+        <div class="card-header flex justify-between items-center">
+          Recent Notifications
+          <button class="btn btn-ghost btn-sm" onclick="markAllRead()">Mark all read</button>
+        </div>
+        <div id="notif-list">
+          <div class="text-center py-6"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const authRes = await API.get('/api/auth/me');
+  if (!authRes || !authRes.data.authenticated) { window.location.href = '/login?next=/patient/dashboard'; return; }
+  if (authRes.data.user.role !== 'patient') { window.location.href = '/'; return; }
+
+  const user = authRes.data.user;
+  document.getElementById('welcome-msg').textContent = `Welcome back, ${user.first_name}! 👋`;
+
+  // Load stats
+  const apptRes = await API.get('/api/appointments/my?per_page=100');
+  if (apptRes && apptRes.ok) {
+    const appts = apptRes.data.appointments;
+    const confirmed = appts.filter(a => ['confirmed','rescheduled'].includes(a.status)).length;
+    const completed = appts.filter(a => a.status === 'completed').length;
+    const cancelled = appts.filter(a => a.status === 'cancelled').length;
+    const total = appts.length;
+
+    document.getElementById('stats-grid').innerHTML = `
+      <div class="stat-card"><div class="flex justify-between items-start"><div><div class="stat-value">${total}</div><div class="stat-label">Total Appointments</div></div><div class="stat-icon" style="background:#EFF6FF;">📋</div></div></div>
+      <div class="stat-card"><div class="flex justify-between items-start"><div><div class="stat-value" style="color:var(--green);">${confirmed}</div><div class="stat-label">Upcoming</div></div><div class="stat-icon" style="background:#DCFCE7;">📅</div></div></div>
+      <div class="stat-card"><div class="flex justify-between items-start"><div><div class="stat-value" style="color:var(--primary);">${completed}</div><div class="stat-label">Completed</div></div><div class="stat-icon" style="background:#DBEAFE;">✅</div></div></div>
+      <div class="stat-card"><div class="flex justify-between items-start"><div><div class="stat-value" style="color:var(--red);">${cancelled}</div><div class="stat-label">Cancelled</div></div><div class="stat-icon" style="background:#FEE2E2;">❌</div></div></div>
+    `;
+  }
+
+  // Load upcoming
+  const upcoming = await API.get('/api/appointments/my?status=confirmed&per_page=5');
+  const upList = document.getElementById('upcoming-list');
+  if (upcoming && upcoming.ok && upcoming.data.appointments.length > 0) {
+    upList.innerHTML = upcoming.data.appointments.map(a => `
+      <div class="flex items-center justify-between p-4 border-b border-gray-100 last:border-0 hover:bg-gray-50">
+        <div class="flex items-center gap-3">
+          <div style="width:48px;height:48px;border-radius:50%;background:var(--primary-light);display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex-shrink:0;">👨‍⚕️</div>
+          <div>
+            <div class="font-semibold text-sm">Dr. ${escapeHtml(a.doctor_name)}</div>
+            <div class="text-xs text-muted">${escapeHtml(a.hospital_name)}</div>
+            <div class="text-xs text-primary font-semibold mt-1">${Format.date(a.slot_date)} · ${Format.time(a.start_time)}</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          ${Format.statusBadge(a.status)}
+          ${a.queue_token ? `<span class="badge badge-teal">Token #${a.queue_token.token_number}</span>` : ''}
+          <a href="/booking/confirm/${encodeURIComponent(a.appointment_id)}" class="btn btn-ghost btn-sm">View</a>
+        </div>
+      </div>
+    `).join('');
+  } else {
+    upList.innerHTML = `<div class="empty-state"><div class="icon">📅</div><h3>No upcoming appointments</h3><p>Book your first appointment now</p><a href="/find-doctors" class="btn btn-primary mt-4">Find a Doctor</a></div>`;
+  }
+
+  // Load notifications
+  const notifRes = await API.get('/api/patient/notifications?page=1');
+  const notifList = document.getElementById('notif-list');
+  if (notifRes && notifRes.ok && notifRes.data.notifications.length > 0) {
+    notifList.innerHTML = notifRes.data.notifications.slice(0,5).map(n => `
+      <div class="flex items-start gap-3 p-4 border-b border-gray-100 ${!n.is_read ? 'bg-blue-50' : ''}">
+        <div style="font-size:1.25rem;flex-shrink:0;">🔔</div>
+        <div class="flex-1">
+          <div class="font-semibold text-sm">${escapeHtml(n.title)}</div>
+          <div class="text-xs text-muted mt-1">${escapeHtml(n.message)}</div>
+          <div class="text-xs text-muted mt-1">${Format.relativeTime(n.created_at)}</div>
+        </div>
+        ${!n.is_read ? '<span class="badge badge-primary" style="font-size:0.65rem;">New</span>' : ''}
+      </div>
+    `).join('');
+  } else {
+    notifList.innerHTML = '<div class="empty-state" style="padding:2rem;"><div class="icon">🔔</div><p>No notifications yet</p></div>';
+  }
+
+  document.getElementById('dashboard-loading').style.display = 'none';
+  document.getElementById('dashboard-content').style.display = 'block';
+});
+
+async function markAllRead() {
+  await API.post('/api/patient/notifications/mark-all-read');
+  Toast.success('All notifications marked as read');
+  document.querySelectorAll('.bg-blue-50').forEach(el => el.classList.remove('bg-blue-50'));
+}
+</script>
+{% endblock %}

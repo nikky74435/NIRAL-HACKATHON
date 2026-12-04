@@ -31,6 +31,23 @@ python app.py
 
 The app starts at **http://localhost:5000**
 
+## Deploying on Vercel
+
+The Git repository keeps the Flask project in the `medislot/` directory.
+The repository-root `app.py` exposes that Flask application to Vercel, and
+the repository-root `requirements.txt` lists its runtime dependencies. In
+Vercel Project Settings, set **Root Directory** to `.` (the repository root)
+and use the Python framework preset.
+
+Set these environment variables in Vercel before deploying:
+
+- `SECRET_KEY`: a strong, unique random value.
+- `MEDISLOT_ENV`: `production`.
+- `DATABASE_URL`: a persistent PostgreSQL database URL for production data.
+
+Do not use the development SQLite database for production; Vercel function
+storage is not persistent.
+
 ## Demo Accounts
 
 | Role | Email | Password |
